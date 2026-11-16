@@ -9,6 +9,7 @@ import Soweto from './pages/Soweto'
 import Community from './pages/Community'
 import Transport from './pages/Transport'
 import Admin from './pages/Admin'
+import Approvals from './pages/Approvals'
 
 function Protected({ children }) {
   const { user, loading, isAllowed } = useAuth()
@@ -29,6 +30,7 @@ export default function App() {
               <Route path="soweto" element={<Soweto />} />
               <Route path="community" element={<Community />} />
               <Route path="transport" element={<Transport />} />
+              <Route path="approvals" element={<Approvals />} />
               <Route path="admin" element={<Admin />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

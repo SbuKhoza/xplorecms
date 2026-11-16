@@ -21,7 +21,7 @@ export default function FeaturedImage() {
   const save = async () => {
     setBusy(true)
     try {
-      await setDoc(doc(db, 'homescreen', 'featured'), { type: 'featuredImage', imageUrl, title, updatedAt: serverTimestamp() }, { merge: true })
+      await setDoc(doc(db, 'homescreen', 'featured'), { type: 'featuredImage', imageUrl, title, isActive: true, updatedAt: serverTimestamp() }, { merge: true })
       toast.success('Featured card updated')
     } catch { toast.error('Could not save') } finally { setBusy(false) }
   }

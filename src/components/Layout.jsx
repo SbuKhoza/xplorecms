@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { LayoutDashboard, MapPinned, Landmark, Megaphone, Bus, ShieldCheck, LogOut } from 'lucide-react'
+import { LayoutDashboard, MapPinned, Landmark, Megaphone, Bus, ShieldCheck, ClipboardCheck, LogOut } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { cn } from '../lib/utils'
 
@@ -9,6 +9,7 @@ export const NAV = [
   { to: '/soweto', label: 'Soweto', icon: Landmark },
   { to: '/community', label: 'Community', icon: Megaphone },
   { to: '/transport', label: 'Transport', icon: Bus },
+  { to: '/approvals', label: 'Approvals', icon: ClipboardCheck },
   { to: '/admin', label: 'Admin', icon: ShieldCheck },
 ]
 
@@ -34,7 +35,7 @@ export default function Layout() {
         </nav>
         <div className="mt-auto border-t border-white/10 pt-4">
           <p className="truncate px-2 text-sm font-semibold">{user?.email}</p>
-          <p className="mb-3 px-2 text-xs capitalize text-white/50">{role === 'superadmin' ? 'Super admin' : role}</p>
+          <p className="mb-3 px-2 text-xs capitalize text-white/50">{role === 'superadmin' ? 'Super admin' : 'Editor'}</p>
           <button onClick={logout} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white">
             <LogOut className="size-4" /> Sign out
           </button>

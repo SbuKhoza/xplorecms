@@ -54,7 +54,14 @@ export default function CollectionManager({ schema, scope, newDefaults, toolbar,
   }, [all, schema])
 
   const defaultsFor = () => (typeof schema.defaults === 'function' ? schema.defaults() : structuredClone(schema.defaults || {}))
-  const allFields = useMemo(() => schema.sections.flatMap((s) => s.fields), [schema])
+  // The app's security rules only show a document while isActive === true, so every schema that supports it gets the toggle.
+  const sections = useMemo(() => {
+    const has = schema.sections.some((s) => s.fields.some((f) => f.key === 'isActive'))
+    return schema.hasActive && !has
+      ? [...schema.sections, { title: 'Visibility', fields: [{ key: 'isActive', label: 'Active (visible in the app)', type: 'toggle', width: 'full' }] }]
+      : schema.sections
+  }, [schema])
+  const allFields = useMemo(() => sections.flatMap((s) => s.fields), [sections])
 
   const openNew = () => setEditing({ values: { ...defaultsFor(), ...newDefaults } })
   const openEdit = (item) => {
@@ -72,7 +79,7 @@ export default function CollectionManager({ schema, scope, newDefaults, toolbar,
     if (missing) return toast.error(`${missing.label} is required`)
     setSaving(true)
     try {
-      const payload = { ...buildPayload(schema.sections, editing.values), updatedAt: serverTimestamp() }
+      const payload = { ...buildPayload(sections, editing.values), updatedAt: serverTimestamp() }
       if (editing.id) {
         await setDoc(doc(db, schema.collection, editing.id), payload, { merge: true })
       } else if (schema.idFromName) {
@@ -83,7 +90,7 @@ export default function CollectionManager({ schema, scope, newDefaults, toolbar,
       toast.success(`${schema.singular[0].toUpperCase()}${schema.singular.slice(1)} saved`)
       setEditing(null)
     } catch (e) {
-      console.error(e); toast.error(e.code === 'permission-denied' ? 'Permission denied — check your Firestore rules' : 'Could not save')
+      console.error(e); toast.error(e.code === 'permission-denied' ? 'Permission denied. Your staff access may have changed: sign out and back in, then try again' : 'Could not save')
     } finally { setSaving(false) }
   }
 
@@ -103,7 +110,7 @@ export default function CollectionManager({ schema, scope, newDefaults, toolbar,
   }
 
   const toggleActive = (item) =>
-    setDoc(doc(db, schema.collection, item.id), { isActive: item.isActive === false, updatedAt: serverTimestamp() }, { merge: true })
+    setDoc(doc(db, schema.collection, item.id), { isActive: item.isActive !== true, updatedAt: serverTimestamp() }, { merge: true })
       .catch(() => toast.error('Could not update'))
 
   const thumb = (item) => (Array.isArray(item.images) ? item.images.find(Boolean) : null) || item.logo || item.imageUrl
@@ -134,7 +141,7 @@ export default function CollectionManager({ schema, scope, newDefaults, toolbar,
         <Card className="divide-y divide-line overflow-hidden">
           {items.map((item) => {
             const img = !schema.noImage && thumb(item)
-            const inactive = schema.hasActive && item.isActive === false
+            const inactive = schema.hasActive && item.isActive !== true
             return (
               <div key={item.id} className="flex items-center gap-3 px-4 py-3 hover:bg-bg/60">
                 <input type="checkbox" className="size-4 accent-brand" checked={selected.includes(item.id)}
@@ -150,7 +157,7 @@ export default function CollectionManager({ schema, scope, newDefaults, toolbar,
                 {schema.badge?.(item) && <Badge tone={schema.badge(item).tone} className="hidden sm:inline-flex">{schema.badge(item).text}</Badge>}
                 {item.status && <Badge tone={item.status === 'Open' || item.status === 'On Time' ? 'green' : item.status === 'Delayed' ? 'amber' : 'red'} className="hidden sm:inline-flex">{item.status}</Badge>}
                 {item.rating > 0 && <span className="hidden items-center gap-1 text-sm font-semibold sm:flex"><Star className="size-4 fill-amber-400 text-amber-400" />{item.rating}</span>}
-                {schema.hasActive && <Toggle checked={item.isActive !== false} onChange={() => toggleActive(item)} />}
+                {schema.hasActive && <Toggle checked={item.isActive === true} onChange={() => toggleActive(item)} />}
                 <Button variant="ghost" size="icon" onClick={() => openEdit(item)} aria-label="Edit"><Pencil className="size-4" /></Button>
                 <Button variant="dangerGhost" size="icon" onClick={() => remove([item.id])} aria-label="Delete"><Trash2 className="size-4" /></Button>
               </div>
@@ -164,7 +171,7 @@ export default function CollectionManager({ schema, scope, newDefaults, toolbar,
         title={`${editing?.id ? 'Edit' : 'Add'} ${schema.singular}`}
         footer={<><Button variant="outline" onClick={() => setEditing(null)} disabled={saving}>Cancel</Button><Button onClick={save} loading={saving}>Save</Button></>}
       >
-        {editing && <SchemaForm sections={schema.sections} values={editing.values} onChange={(values) => setEditing((e) => ({ ...e, values }))} suggestions={suggestions} />}
+        {editing && <SchemaForm sections={sections} values={editing.values} onChange={(values) => setEditing((e) => ({ ...e, values }))} suggestions={suggestions} />}
       </Modal>
     </div>
   )

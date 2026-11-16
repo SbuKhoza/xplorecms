@@ -10,7 +10,7 @@ import { useAuth } from '../auth/AuthContext'
 const count = async (c, ...w) => (await getCountFromServer(w.length ? query(collection(db, c), ...w) : collection(db, c))).data().count
 
 export default function Overview() {
-  const { profile } = useAuth()
+  const { user, profile } = useAuth()
   const [counts, setCounts] = useState(null)
 
   useEffect(() => {
@@ -38,7 +38,7 @@ export default function Overview() {
 
   return (
     <>
-      <PageHeader title={`Welcome${profile?.data?.businessName ? `, ${profile.data.businessName}` : ''}`} subtitle="Everything below is live in the Xplore Soweto app as soon as you save it." />
+      <PageHeader title={`Welcome${(profile?.data?.displayName || user?.displayName) ? `, ${profile?.data?.displayName || user.displayName}` : ''}`} subtitle="Everything below is live in the Xplore Soweto app as soon as you save it." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map(({ key, label, icon: CardIcon, to }) => (
           <Link key={key} to={to}>

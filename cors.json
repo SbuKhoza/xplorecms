@@ -1,0 +1,7 @@
+[
+  {
+    "origin": ["http://localhost:5173", "https://YOUR-CMS-DOMAIN.example"],
+    "method": ["GET"],
+    "maxAgeSeconds": 3600
+  }
+]

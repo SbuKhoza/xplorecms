@@ -1,7 +1,7 @@
 import { doc, getDocs, collection, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { Landmark, Image, ImagePlay, ListTree } from 'lucide-react'
 import { db } from '../firebase/Config'
-import { TOWNSHIP_SCHEMA, XPLORE_MENU_SCHEMA } from '../lib/schemas'
+import { TOWNSHIP_SCHEMA, XPLORE_MENU_SCHEMA, XPLORE_MENU_SEED } from '../lib/schemas'
 import { slugify } from '../lib/utils'
 import seed from '../data/townshipsSeed.json'
 import { PageHeader, Tabs } from '../components/ui'
@@ -33,6 +33,15 @@ async function seedTownships() {
   return n
 }
 
+// Loads the built-in Xplore tiles, only into an empty collection (never duplicates real content).
+async function seedMenu() {
+  if ((await getDocs(collection(db, 'xplore-menu'))).size) return 0
+  const batch = writeBatch(db)
+  XPLORE_MENU_SEED.forEach((m) => batch.set(doc(collection(db, 'xplore-menu')), { ...m, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }))
+  await batch.commit()
+  return XPLORE_MENU_SEED.length
+}
+
 export default function Soweto() {
   const [tab, setTab] = useTab(TABS.map((t) => t.key))
   const seedBtn = <SeedButton label="Import built-in townships" onSeed={seedTownships} />
@@ -43,7 +52,7 @@ export default function Soweto() {
       {tab === 'hero' && <HeroImage />}
       {tab === 'townships' && <CollectionManager key="t" schema={TOWNSHIP_SCHEMA} emptyAction={seedBtn} emptyText="Townships are loaded from here. Import the built-in set to start, then edit freely." />}
       {tab === 'featured' && <FeaturedImage />}
-      {tab === 'menu' && <CollectionManager key="m" schema={XPLORE_MENU_SCHEMA} />}
+      {tab === 'menu' && <CollectionManager key="m" schema={XPLORE_MENU_SCHEMA} emptyAction={<SeedButton label="Load the built-in menu" onSeed={seedMenu} />} emptyText="The app shows its built-in shortcuts until you add items here. Load them to start, then edit freely." />}
     </>
   )
 }

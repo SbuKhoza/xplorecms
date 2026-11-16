@@ -24,13 +24,21 @@ const common = {
   coordinates: { key: 'coordinates', label: 'Map location', type: 'coords', width: 'full' },
   images: { key: 'images', label: 'Photos', type: 'images', width: 'full', folder: 'images' },
 }
+// Storage rules only allow staff uploads under known top-level folders, so every collection uploads into its own.
+const imagesIn = (folder) => ({ ...common.images, folder })
+
+// Links a listing to an approved provider organisation (makes it bookable / requestable in the app). Optional.
+const providerLink = { title: 'Provider link', fields: [
+  { key: 'organisationId', label: 'Organisation ID (optional)', type: 'text', width: 'full',
+    hint: 'Links this listing to an approved provider so customers can send it requests. Copy the ID from Approvals → Organisations. Leave empty for listings you manage yourself.' },
+] }
 
 export const PLACE_SCHEMAS = {
   restaurants: {
-    collection: 'restaurants', label: 'Restaurants', singular: 'restaurant', icon: UtensilsCrossed,
+    collection: 'restaurants', label: 'Restaurants', singular: 'restaurant', icon: UtensilsCrossed, hasActive: true,
     subtitle: (i) => [i.cuisine, i.type].filter(Boolean).join(' • '),
     filter: 'cuisine', searchKeys: ['name', 'cuisine', 'type', 'location'],
-    defaults: { tableOptions: [2, 4, 6, 8], images: [''], specialDishes: [''], tags: [] },
+    defaults: { isActive: true, tableOptions: [2, 4, 6, 8], images: [''], specialDishes: [''], tags: [] },
     sections: [
       { title: 'Basics', fields: [
         { key: 'name', label: 'Name', type: 'text', required: true, width: 'full' },
@@ -46,15 +54,16 @@ export const PLACE_SCHEMAS = {
         { key: 'tableOptions', label: 'Table sizes offered (guests)', type: 'numbers', width: 'full' },
         { key: 'tags', label: 'Tags', type: 'strings', width: 'full' },
       ] },
-      { title: 'Media & map', fields: [common.images, common.coordinates] },
+      { title: 'Media & map', fields: [imagesIn('restaurants'), common.coordinates] },
+      providerLink,
     ],
   },
 
   accommodations: {
-    collection: 'accommodations', label: 'Accommodation', singular: 'accommodation', icon: BedDouble,
+    collection: 'accommodations', label: 'Accommodation', singular: 'accommodation', icon: BedDouble, hasActive: true,
     subtitle: (i) => [i.type, i.price && `${i.price}`].filter(Boolean).join(' • '),
     filter: 'type', searchKeys: ['name', 'type', 'location'],
-    defaults: { amenities: [''], images: [''] },
+    defaults: { isActive: true, amenities: [''], images: [''] },
     sections: [
       { title: 'Basics', fields: [
         { key: 'name', label: 'Name', type: 'text', required: true, width: 'full' },
@@ -66,15 +75,16 @@ export const PLACE_SCHEMAS = {
         common.rating, common.reviews,
       ] },
       { title: 'Amenities', fields: [{ key: 'amenities', label: 'Amenities', type: 'strings', width: 'full' }] },
-      { title: 'Media & map', fields: [common.images, common.coordinates] },
+      { title: 'Media & map', fields: [imagesIn('accommodations'), common.coordinates] },
+      providerLink,
     ],
   },
 
   recreation: {
-    collection: 'recreation', label: 'Recreation', singular: 'recreation spot', icon: Trees,
+    collection: 'recreation', label: 'Recreation', singular: 'recreation spot', icon: Trees, hasActive: true,
     subtitle: (i) => [i.category, i.type].filter(Boolean).join(' • '),
     filter: 'category', searchKeys: ['name', 'category', 'type', 'location'],
-    defaults: { status: 'Open', activities: [''], images: [''] },
+    defaults: { isActive: true, status: 'Open', activities: [''], images: [''] },
     sections: [
       { title: 'Basics', fields: [
         { key: 'name', label: 'Name', type: 'text', required: true, width: 'full' },
@@ -89,15 +99,15 @@ export const PLACE_SCHEMAS = {
       ] },
       { title: 'Activities', fields: [{ key: 'activities', label: 'Activities', type: 'strings', width: 'full' }] },
       { title: 'Contact', fields: [common.phone, common.email] },
-      { title: 'Media & map', fields: [common.images, common.coordinates] },
+      { title: 'Media & map', fields: [imagesIn('recreation'), common.coordinates] },
     ],
   },
 
   attractions: {
-    collection: 'attractions', label: 'Attractions', singular: 'attraction', icon: Landmark,
+    collection: 'attractions', label: 'Attractions', singular: 'attraction', icon: Landmark, hasActive: true,
     subtitle: (i) => [i.type, i.price].filter(Boolean).join(' • '),
     filter: 'type', searchKeys: ['name', 'type', 'location'],
-    defaults: { status: 'Open', features: [''], images: [''] },
+    defaults: { isActive: true, status: 'Open', features: [''], images: [''] },
     sections: [
       { title: 'Basics', fields: [
         { key: 'name', label: 'Name', type: 'text', required: true, width: 'full' },
@@ -110,15 +120,15 @@ export const PLACE_SCHEMAS = {
         common.rating, common.reviews,
       ] },
       { title: 'Highlights', fields: [{ key: 'features', label: 'Features', type: 'strings', width: 'full' }] },
-      { title: 'Media & map', fields: [common.images, common.coordinates] },
+      { title: 'Media & map', fields: [imagesIn('attractions'), common.coordinates] },
     ],
   },
 
   business: {
-    collection: 'business', label: 'Business', singular: 'business', icon: Briefcase,
+    collection: 'business', label: 'Business', singular: 'business', icon: Briefcase, hasActive: true,
     subtitle: (i) => [i.category, i.type].filter(Boolean).join(' • '),
     filter: 'category', searchKeys: ['name', 'category', 'type', 'location'],
-    defaults: { status: 'Open', images: [''], services: [{ name: '', icon: 'default' }], gallery: { images: [''], catalogues: [''], videos: [''] } },
+    defaults: { isActive: true, status: 'Open', images: [''], services: [{ name: '', icon: 'default' }], gallery: { images: [''] } },
     sections: [
       { title: 'Brand', fields: [
         { key: 'name', label: 'Business name', type: 'text', required: true, width: 'full' },
@@ -149,17 +159,16 @@ export const PLACE_SCHEMAS = {
       ] },
       { title: 'Gallery', fields: [
         { key: 'gallery.images', label: 'Gallery images', type: 'images', width: 'full', folder: 'business/gallery' },
-        { key: 'gallery.catalogues', label: 'Catalogues (PDF / image)', type: 'images', accept: 'image/*,application/pdf', width: 'full', folder: 'business/catalogues' },
-        { key: 'gallery.videos', label: 'Videos', type: 'images', accept: 'video/*', width: 'full', folder: 'business/videos' },
       ] },
+      providerLink,
     ],
   },
 
   healthcare: {
-    collection: 'healthcare', label: 'Healthcare', singular: 'facility', icon: HeartPulse,
+    collection: 'healthcare', label: 'Healthcare', singular: 'facility', icon: HeartPulse, hasActive: true,
     subtitle: (i) => [i.category, i.type].filter(Boolean).join(' • '),
     filter: 'category', searchKeys: ['name', 'category', 'type', 'location'],
-    defaults: { status: 'Open', emergency: false, specialties: [''], images: [''] },
+    defaults: { isActive: true, status: 'Open', emergency: false, specialties: [''], images: [''] },
     sections: [
       { title: 'Basics', fields: [
         { key: 'name', label: 'Name', type: 'text', required: true, width: 'full' },
@@ -174,15 +183,15 @@ export const PLACE_SCHEMAS = {
       ] },
       { title: 'Specialties', fields: [{ key: 'specialties', label: 'Specialties', type: 'strings', width: 'full' }] },
       { title: 'Contact', fields: [common.phone, common.email] },
-      { title: 'Media & map', fields: [common.images, common.coordinates] },
+      { title: 'Media & map', fields: [imagesIn('healthcare'), common.coordinates] },
     ],
   },
 
   publicservice: {
-    collection: 'publicservice', label: 'Public services', singular: 'service', icon: Building2,
+    collection: 'publicservice', label: 'Public services', singular: 'service', icon: Building2, hasActive: true,
     subtitle: (i) => [i.category, i.type].filter(Boolean).join(' • '),
     filter: 'category', searchKeys: ['name', 'category', 'type', 'location'],
-    defaults: { status: 'Open', emergency: false, services: [''], images: [''] },
+    defaults: { isActive: true, status: 'Open', emergency: false, services: [''], images: [''] },
     sections: [
       { title: 'Basics', fields: [
         { key: 'name', label: 'Name', type: 'text', required: true, width: 'full' },
@@ -197,7 +206,7 @@ export const PLACE_SCHEMAS = {
       ] },
       { title: 'Services', fields: [{ key: 'services', label: 'Services provided', type: 'strings', width: 'full' }] },
       { title: 'Contact', fields: [common.phone, common.email, { key: 'website', label: 'Website', type: 'text', width: 'full' }] },
-      { title: 'Media & map', fields: [common.images, common.coordinates] },
+      { title: 'Media & map', fields: [imagesIn('publicservice'), common.coordinates] },
     ],
   },
 
@@ -224,15 +233,35 @@ export const PLACE_SCHEMAS = {
 export const PLACE_ORDER = ['restaurants', 'accommodations', 'recreation', 'attractions', 'business', 'healthcare', 'publicservice', 'emergency']
 
 /* ── Soweto page ─────────────────────────────────────────── */
+// Each tile on the app's Xplore screen navigates to `screen` and draws `icon` from the `iconType` icon family.
+export const XPLORE_SCREENS = ['Accommodation', 'Restaurants', 'Attraction', 'Recreation', 'Business', 'Transport', 'Healthcare', 'Emergency', 'PublicService', 'SowetoTownships', 'Events', 'News', 'Eskom']
+export const XPLORE_ICON_TYPES = ['MaterialIcons', 'FontAwesome', 'Ionicons', 'MaterialCommunityIcons']
+
+export const XPLORE_MENU_SEED = [
+  ['Accommodation', 'Places to stay in Soweto', 'Accommodation', 'hotel'],
+  ['Restaurants', 'Where to eat and drink', 'Restaurants', 'restaurant'],
+  ['Attractions', 'Sights and landmarks', 'Attraction', 'place'],
+  ['Recreation', 'Sport and things to do', 'Recreation', 'sports-soccer'],
+  ['Businesses', 'Local businesses and services', 'Business', 'store'],
+  ['Transport', 'Getting around', 'Transport', 'directions-bus'],
+  ['Healthcare', 'Clinics and hospitals', 'Healthcare', 'local-hospital'],
+  ['Emergency', 'Emergency contacts', 'Emergency', 'warning'],
+  ['Public Services', 'Government and municipal services', 'PublicService', 'account-balance'],
+  ['Soweto Townships', 'Explore the townships', 'SowetoTownships', 'map'],
+].map(([title, description, screen, icon], i) => ({ title, description, screen, icon, iconType: 'MaterialIcons', order: i + 1, isActive: true }))
+
 export const XPLORE_MENU_SCHEMA = {
   collection: 'xplore-menu', label: 'Xplore menu', singular: 'menu item', icon: null, noImage: true, hasActive: true,
-  subtitle: (i) => `Order ${i.order ?? '—'}${i.color ? ` • ${i.color}` : ''}`,
-  searchKeys: ['title', 'color', 'icon'], titleKey: 'title',
-  defaults: { order: 1, isActive: true },
+  subtitle: (i) => [`Order ${i.order ?? '—'}`, i.screen && `opens ${i.screen}`].filter(Boolean).join(' • '),
+  searchKeys: ['title', 'screen', 'description'], titleKey: 'title',
+  defaults: { order: 1, isActive: true, iconType: 'MaterialIcons' },
   sections: [{ title: 'Menu item', fields: [
-    { key: 'title', label: 'Title', type: 'text', required: true, width: 'full' },
-    { key: 'icon', label: 'Icon name', type: 'text', hint: 'Ionicons / MaterialCommunityIcons name used by the app', width: 'half' },
-    { key: 'color', label: 'Colour', type: 'text', hint: 'Hex, e.g. #E8600A', width: 'half' },
+    { key: 'title', label: 'Title', type: 'text', required: true, width: 'half' },
+    { key: 'screen', label: 'Opens screen', type: 'select', options: XPLORE_SCREENS, required: true, hint: 'Where the tile takes people in the app', width: 'half' },
+    { key: 'description', label: 'Short description', type: 'text', width: 'full' },
+    { key: 'icon', label: 'Icon name', type: 'text', hint: 'e.g. restaurant (MaterialIcons), a name from the icon family chosen on the right', width: 'half' },
+    { key: 'iconType', label: 'Icon family', type: 'select', options: XPLORE_ICON_TYPES, width: 'half' },
+    { key: 'color', label: 'Colour (optional)', type: 'text', hint: 'Hex, e.g. #E8600A', width: 'half' },
     { key: 'order', label: 'Order', type: 'number', min: 0, width: 'half' },
     { key: 'isActive', label: 'Active', type: 'toggle', width: 'half' },
   ] }],
@@ -302,7 +331,7 @@ export const TOWNSHIP_SCHEMA = {
     ] },
     { title: 'Look', fields: [
       { key: 'colors', label: 'Card colours', type: 'gradient', width: 'full' },
-      { key: 'imageUrl', label: 'Cover image (optional)', type: 'image', folder: 'townships', width: 'full' },
+      { key: 'imageUrl', label: 'Cover image (optional)', type: 'image', folder: 'homescreen/townships', width: 'full' },
     ] },
     { title: 'About', fields: [{ key: 'overview', label: 'Overview', type: 'textarea', rows: 6, width: 'full' }] },
     { title: 'History timeline', fields: [{

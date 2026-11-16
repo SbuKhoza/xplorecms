@@ -60,7 +60,7 @@ export function ObjectList({ value = [], onChange, subfields, addLabel = 'Add', 
 }
 
 /* ── Image uploader (single or many). Stores download URLs. ── */
-export function ImagesField({ value, onChange, folder = 'uploads', multiple = true, accept = 'image/*' }) {
+export function ImagesField({ value, onChange, folder = 'uploads', multiple = true, accept = 'image/jpeg,image/png,image/webp' }) {
   const list = multiple ? (value || []).filter(Boolean) : value ? [value] : []
   const input = useRef(null)
   const [busy, setBusy] = useState(0)
@@ -76,7 +76,7 @@ export function ImagesField({ value, onChange, folder = 'uploads', multiple = tr
     const done = []
     for (const f of picked) {
       try { done.push(await uploadFile(f, folder)) }
-      catch (e) { toast.error(`Upload failed: ${f.name}`) }
+      catch (e) { toast.error(e?.code ? `Upload failed: ${f.name}` : e.message) }
       finally { setBusy((b) => b - 1) }
     }
     emit(multiple ? [...list, ...done] : done.slice(-1))

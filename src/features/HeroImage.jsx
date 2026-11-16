@@ -14,7 +14,7 @@ export default function HeroImage() {
   const [busy, setBusy] = useState(false)
   const toast = useToast()
 
-  useEffect(() => { if (current) { setImageUrl(current.imageUrl || ''); setActive(current.isActive !== false) } }, [current?.imageUrl, current?.isActive]) // eslint-disable-line
+  useEffect(() => { if (current) { setImageUrl(current.imageUrl || ''); setActive(current.isActive === true) } }, [current?.imageUrl, current?.isActive]) // eslint-disable-line
 
   if (loading) return <Spinner className="size-8" />
 
