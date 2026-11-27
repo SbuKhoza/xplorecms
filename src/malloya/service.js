@@ -4,7 +4,7 @@ import { explain } from './errors.js'
 
 // The ONLY place the CMS talks to the Malloya callables. Each method sends exactly the keys the backend accepts (it rejects unknown keys),
 // validates for usability, and never claims success: a method resolves only with the server's own answer, and rejects with a MalloyaError otherwise.
-// `call(name, data)` is injected (the real one wraps httpsCallable in the selected environment and africa-south1; tests pass a mock).
+// `call(name, data)` is injected (the real one wraps the Functions client of the selected environment and africa-south1; tests pass a mock).
 const fail = (code, message) => { throw new ContractError(code, message) }
 const oneOf = (v, list, code) => { if (!list.includes(v)) fail(code, `Invalid ${code}.`); return v }
 const limit = (n) => { if (n === undefined) return undefined; if (!Number.isInteger(n) || n < 1 || n > 200) fail('invalid-limit', 'Limit must be 1–200.'); return n }
