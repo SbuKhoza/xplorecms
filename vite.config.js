@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { fileURLToPath } from 'node:url'
 import { resolveEnvironment } from './src/config/env.js'
 
 // Every dev/build run must name an environment through Vite's mode: `--mode staging` or `--mode production` (the npm scripts do). The
@@ -15,5 +16,7 @@ export default defineConfig(({ mode, command }) => {
   if (command === 'build' && env.isProduction && process.env.CMS_CONFIRM_PRODUCTION !== env.projectId) {
     throw new Error(`A production build needs CMS_CONFIRM_PRODUCTION=${env.projectId}. Use "npm run build:production" after reading docs/ENVIRONMENTS.md.`)
   }
-  return { plugins: [react(), tailwindcss()] }
+  // Ship ONLY the selected environment's identifiers: swap the full registry for a single-environment one in the browser bundle.
+  const registry = fileURLToPath(new URL(`./src/config/registry.${env.name}.js`, import.meta.url))
+  return { plugins: [react(), tailwindcss()], resolve: { alias: [{ find: './registry.js', replacement: registry }] } }
 })

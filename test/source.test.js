@@ -28,3 +28,11 @@ describe('backend contract snapshot', () => {
     expect(doc).toContain(contract.PURGE_ALL_CONFIRMATION)
   })
 })
+
+describe('environment isolation in the bundle inputs', () => {
+  it('single-environment registries hold only their own identifiers', () => {
+    const st = read('src/config/environment.staging.js') + read('src/config/registry.staging.js'), pr = read('src/config/environment.production.js') + read('src/config/registry.production.js')
+    expect(st).not.toMatch(/AIzaSyCwRL|549315620435|49b7fa6887d89a94c560a6/); expect(pr).not.toMatch(/AIzaSyAFJbkp|343560971631|e66f8410b2052db899749a|xploresoweto-staging/)
+  })
+  it('the browser entry points never import the full registry directly', () => { for (const f of src.filter((f) => !f.includes('config/'))) expect(read(f), f).not.toMatch(/config\/environments/) })
+})

@@ -14,7 +14,9 @@
     "test:watch": "vitest --mode test",
     "audit:prod": "npm audit --omit=dev",
     "scripts:check-staff": "node check-staff.mjs",
-    "scripts:grant-super-admin": "node grant-super-admin.mjs"
+    "scripts:grant-super-admin": "node grant-super-admin.mjs",
+    "verify:bundle:staging": "node scripts/verify-bundle.mjs staging",
+    "verify:bundle:production": "node scripts/verify-bundle.mjs production"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

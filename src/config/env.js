@@ -1,4 +1,4 @@
-import { ENVIRONMENTS, ENV_NAMES, REGION } from './environments.js'
+import { ENVIRONMENTS, ENV_NAMES, REGION } from './registry.js'
 
 // Environment selection for the CMS. FAILS CLOSED: there is no default and no fallback. The build/dev profile must name the environment
 // (VITE_APP_ENV = staging | production); the Firebase web config comes from the registry for THAT environment only. Any VITE_FIREBASE_*
@@ -23,15 +23,15 @@ export function resolveEnvironment(raw) {
   const name = clean(src.VITE_APP_ENV)
   if (blank(name)) throw new EnvConfigError('ENV_MISSING', 'VITE_APP_ENV is not set. Use "npm run dev" / "npm run build:staging" (staging) or "npm run build:production" (production). There is no default environment.')
   if (!ENV_NAMES.includes(name)) throw new EnvConfigError('ENV_INVALID', `VITE_APP_ENV must be "staging" or "production" (got "${String(name).slice(0, 30)}").`)
-  const env = ENVIRONMENTS[name], other = ENVIRONMENTS[name === 'staging' ? 'production' : 'staging']
+  const env = ENVIRONMENTS[name], other = ENVIRONMENTS[name === 'staging' ? 'production' : 'staging'] // `other` only exists in the full (build-time/test) registry
   const firebase = { ...env.firebase }
   for (const [field, varName] of Object.entries(FIELD_VARS)) {
     const v = clean(src[varName])
     if (blank(v)) continue
     if (v === firebase[field]) continue
-    const code = v === other.firebase[field] ? 'ENV_MIXED' : 'ENV_MISMATCH'
+    const code = other && v === other.firebase[field] ? 'ENV_MIXED' : 'ENV_MISMATCH'
     throw new EnvConfigError(code, code === 'ENV_MIXED'
-      ? `${varName} holds the ${other.name} value but VITE_APP_ENV is "${name}". Mixed environments are refused.`
+      ? `${varName} holds the ${other?.name} value but VITE_APP_ENV is "${name}". Mixed environments are refused.`
       : `${varName} does not match the ${name} project (${env.projectId}).`, { field })
   }
   for (const [field, re] of Object.entries(PUBLIC_SHAPE)) if (!re.test(firebase[field] || '')) throw new EnvConfigError('ENV_INCOMPLETE', `The ${name} Firebase config has an invalid "${field}".`, { field })
