@@ -36,3 +36,9 @@ describe('environment isolation in the bundle inputs', () => {
   })
   it('the browser entry points never import the full registry directly', () => { for (const f of src.filter((f) => !f.includes('config/'))) expect(read(f), f).not.toMatch(/config\/environments/) })
 })
+
+describe('no environment identifiers outside the config registry', () => {
+  it('no source file outside src/config names a project id (a bundle must not carry the other environment)', () => {
+    for (const f of src.filter((f) => !f.includes('src/config/'))) expect(read(f), f).not.toMatch(/xploresoweto-staging|['"`]xploresoweto['"`]/)
+  })
+})

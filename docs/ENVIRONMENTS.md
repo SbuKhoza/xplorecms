@@ -17,6 +17,7 @@ npm run dev                 # staging (Vite --mode staging)
 npm run build:staging       # dist/ for staging
 npm run build:production    # compiles only; sets CMS_CONFIRM_PRODUCTION=xploresoweto
 npm test; npm run lint
+npm run e2e                 # real-browser regression run (needs Playwright + Chromium; Firebase is stubbed, nothing connects)
 npm run verify:bundle:staging      # after build:staging
 npm run verify:bundle:production   # after build:production
 ```
@@ -50,3 +51,7 @@ npm run scripts:grant-super-admin -- --project xploresoweto-staging --email pers
 ## Other
 
 `cors.json` is a placeholder origin list for the production bucket; it was not applied. Edit origins and run the `gcloud storage buckets update …` command from the README deliberately, per bucket.
+
+## Local browser harness
+
+`npm run e2e:serve` (`vite --mode e2e`) serves the real app with the Firebase SDK replaced by in-browser stubs (`test/e2e/stubs`). It can neither connect to Firebase nor build; it exists only for `npm run e2e`.

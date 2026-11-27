@@ -1,12 +1,12 @@
 import { collection, doc, getDocs, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { SAMPLE_MARK, packById } from './packs'
 
-export const STAGING_PROJECT = 'xploresoweto-staging'
 export class SampleDataError extends Error { constructor(code, message) { super(message); this.name = 'SampleDataError'; this.code = code } }
 
-/** The consolidated action is STAGING ONLY. It refuses anything that is not exactly the staging project, whatever the UI did. */
+/** The consolidated action is STAGING ONLY. It refuses anything that is not a validated staging environment, whatever the UI did.
+ *  (No project id is hard-coded here: a production bundle must not contain the staging identifiers. `env` comes from the validated registry.) */
 export function assertStagingTarget(env) {
-  if (!env || env.isProduction || env.isStaging !== true || env.projectId !== STAGING_PROJECT) throw new SampleDataError('not-staging', `Bulk sample data can only be added to ${STAGING_PROJECT}. This build targets ${env?.projectId || 'an unknown project'}.`)
+  if (!env || env.isProduction !== false || env.isStaging !== true || env.name !== 'staging' || !/-staging$/.test(String(env.projectId))) throw new SampleDataError('not-staging', `Bulk sample data can only be added to the staging project. This build targets ${env?.projectId || 'an unknown project'}.`)
   return env
 }
 const explain = (e) => (e?.code === 'permission-denied' || /permission/i.test(e?.message || ''))

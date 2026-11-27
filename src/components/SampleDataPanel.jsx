@@ -3,7 +3,7 @@ import { DatabaseZap } from 'lucide-react'
 import { Alert, Badge, Button, Card, Modal, Spinner } from './ui'
 import { ENV, db } from '../firebase/Config'
 import { ALL_PACKS } from '../sampleData/packs'
-import { assertStagingTarget, runPacks, totals, STAGING_PROJECT } from '../sampleData/engine'
+import { assertStagingTarget, runPacks, totals } from '../sampleData/engine'
 
 const tone = { running: 'amber', done: 'green', skipped: 'gray', failed: 'red', pending: 'gray' }
 
@@ -52,7 +52,7 @@ export default function SampleDataPanel({ env = ENV, firestore = db }) {
         {done?.error && <span role="alert" className="text-sm font-semibold text-red-700">{done.error}</span>}
       </div>
       <Modal open={confirm} onClose={() => setConfirm(false)} title="Add sample data to staging?" subtitle={`Project: ${env.projectId}`}
-        footer={<><Button variant="outline" onClick={() => setConfirm(false)}>Cancel</Button><Button onClick={run}>Add to {STAGING_PROJECT}</Button></>}>
+        footer={<><Button variant="outline" onClick={() => setConfirm(false)}>Cancel</Button><Button onClick={run}>Add to {env.projectId}</Button></>}>
         <div className="space-y-3 text-sm">
           <p>You are about to add sample records to the <strong>{env.name}</strong> Firebase project <code>{env.projectId}</code>:</p>
           <ul className="list-disc pl-5">{chosen.map((p) => <li key={p.id}>{p.label}</li>)}</ul>

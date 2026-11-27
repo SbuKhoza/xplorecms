@@ -90,7 +90,7 @@ describe('engine: idempotent, create-only, never destructive', () => {
 
 describe('environment isolation', () => {
   it('the bulk action refuses production and unknown targets in the engine itself', async () => {
-    expect(() => assertStagingTarget(PRODUCTION)).toThrow(SampleDataError); expect(() => assertStagingTarget({ isStaging: true, isProduction: false, projectId: 'xploresoweto' })).toThrow(/xploresoweto-staging/); expect(() => assertStagingTarget(null)).toThrow()
+    expect(() => assertStagingTarget(PRODUCTION)).toThrow(SampleDataError); expect(() => assertStagingTarget({ isStaging: true, isProduction: false, projectId: 'xploresoweto' })).toThrow(/staging project/); expect(() => assertStagingTarget(null)).toThrow()
     await expect(runPacks(db, PRODUCTION, ['news'])).rejects.toThrow(SampleDataError); expect(store.batches).toEqual([]); expect(store.cols.news).toBeUndefined()
   })
 })

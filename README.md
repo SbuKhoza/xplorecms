@@ -7,7 +7,7 @@ npm ci
 npm run dev   # STAGING (xploresoweto-staging). There is no production fallback.
 ```
 
-Environments, build commands and the production confirmation: [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md). Sbuda Malloya Administration Centre (Super Admin): [docs/MALLOYA_ADMIN_CENTRE.md](docs/MALLOYA_ADMIN_CENTRE.md). Security: [docs/SECURITY_REMEDIATION.md](docs/SECURITY_REMEDIATION.md). Backend limits: [docs/BACKEND_INTEGRATION_REPORT.md](docs/BACKEND_INTEGRATION_REPORT.md).
+Environments, build commands and the production confirmation: [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md). Sbuda Malloya Administration Centre (Super Admin): [docs/MALLOYA_ADMIN_CENTRE.md](docs/MALLOYA_ADMIN_CENTRE.md). Sample data: [docs/SAMPLE_DATA.md](docs/SAMPLE_DATA.md). Security: [docs/SECURITY_REMEDIATION.md](docs/SECURITY_REMEDIATION.md). Backend limits: [docs/BACKEND_INTEGRATION_REPORT.md](docs/BACKEND_INTEGRATION_REPORT.md).
 
 ## Structure — 6 content pages plus the Super Admin-only Sbuda Malloya area
 
