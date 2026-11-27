@@ -16,7 +16,9 @@
     "scripts:check-staff": "node check-staff.mjs",
     "scripts:grant-super-admin": "node grant-super-admin.mjs",
     "verify:bundle:staging": "node scripts/verify-bundle.mjs staging",
-    "verify:bundle:production": "node scripts/verify-bundle.mjs production"
+    "verify:bundle:production": "node scripts/verify-bundle.mjs production",
+    "e2e:serve": "vite --mode e2e --port 5199 --strictPort",
+    "e2e": "node test/e2e/run.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

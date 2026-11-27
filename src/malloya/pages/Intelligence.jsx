@@ -28,7 +28,7 @@ export default function Intelligence() {
               </div>
               <p className="mt-2 text-xs text-muted">Feedback figures are counts of captured feedback patterns, not a satisfaction rate. They exclude users who opted out, and a trend over time isn’t available (the server returns no history).</p>
             </Section>
-            <Section title="Most frequent awaiting review (top 10)" aside={<Link to="../learning" className="text-xs font-semibold text-brand">Review in Learning Centre</Link>}>
+            <Section title="Most frequent awaiting review (top 10)" aside={<Link to="/malloya/learning" className="text-xs font-semibold text-brand">Review in Learning Centre</Link>}>
               {!c.top.length ? <Empty title="No new patterns" text="Nothing is awaiting review, or collection is off." /> : (
                 <Card className="divide-y divide-line/60">{c.top.map((t, i) => (
                   <div key={`${t.signature}-${i}`} className="flex items-center justify-between gap-3 p-3 text-sm"><div className="min-w-0"><p className="break-words font-mono font-bold">{t.signature}</p><p className="text-xs text-muted">{KIND_LABEL[t.kind] || t.kind}</p></div><p className="shrink-0 font-bold">{fmt(t.count)}×</p></div>))}</Card>)}

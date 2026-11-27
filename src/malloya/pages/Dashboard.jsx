@@ -32,7 +32,7 @@ export default function Dashboard() {
         {usageQ.status === 'error' && usageQ.data && <div className="mt-2"><ErrorPanel error={usageQ.error} compact /></div>}
       </Section>
 
-      <Section title="Learning" aside={<Link to="../learning" className="text-xs font-semibold text-brand">Open Learning Centre</Link>}>
+      <Section title="Learning" aside={<Link to="/malloya/learning" className="text-xs font-semibold text-brand">Open Learning Centre</Link>}>
         {statsQ.status === 'loading' ? <Skeleton rows={1} /> : statsQ.error && !statsQ.data ? <ErrorPanel error={statsQ.error} onRetry={statsQ.reload} /> : !stats?.available ? <Unavailable>the server returned no learning statistics.</Unavailable> : (
           <>
             {(stats.candidates.truncated || stats.knowledge.truncated) && <div className="mb-3"><Truncated /></div>}
@@ -45,7 +45,7 @@ export default function Dashboard() {
           </>)}
       </Section>
 
-      <Section title="Luna (generative assistant)" aside={<Link to="../luna" className="text-xs font-semibold text-brand">Open Luna Management</Link>}>
+      <Section title="Luna (generative assistant)" aside={<Link to="/malloya/luna" className="text-xs font-semibold text-brand">Open Luna Management</Link>}>
         {!usage?.available ? <Unavailable>usage data is not loaded.</Unavailable> : (
           <Card className="grid gap-4 p-4 sm:grid-cols-2">
             <div><p className="text-xs font-bold uppercase text-muted">Configured</p><p className="font-bold">{luna.configured === null ? 'Not reported' : luna.configured ? 'Enabled' : 'Disabled'}</p></div>
