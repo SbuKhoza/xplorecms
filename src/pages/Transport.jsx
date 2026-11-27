@@ -1,21 +1,13 @@
 import { useMemo } from 'react'
-import { doc, getDocs, collection, serverTimestamp, writeBatch } from 'firebase/firestore'
-import { db } from '../firebase/Config'
-import { TRANSPORT_MODES, TRANSPORT_SCHEMA, TRANSPORT_SEED } from '../lib/schemas'
+import { runSamplePack } from '../sampleData/seed'
+import { TRANSPORT_MODES, TRANSPORT_SCHEMA } from '../lib/schemas'
 import { useCollection } from '../hooks/useCollection'
 import { PageHeader, Tabs } from '../components/ui'
 import CollectionManager from '../components/CollectionManager'
 import SeedButton from '../components/SeedButton'
 import { useTab } from '../hooks/useTab'
 
-async function seedRoutes() {
-  const existing = (await getDocs(collection(db, 'transport'))).size
-  if (existing) return 0
-  const batch = writeBatch(db)
-  TRANSPORT_SEED.forEach((r) => batch.set(doc(collection(db, 'transport')), { ...r, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }))
-  await batch.commit()
-  return TRANSPORT_SEED.length
-}
+const seedRoutes = () => runSamplePack('transport')
 
 export default function Transport() {
   const { data } = useCollection('transport')

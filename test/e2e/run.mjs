@@ -64,6 +64,19 @@ try {
     check('backend errors are shown, with no loop', /permission/.test(t) && /Couldn’t reach the server/.test(t) && noLoop(msgs) && (await nav(page)) <= 2)
   })
   await session(browser, { editorCase: 1, claims: { editor: true } }, async (page) => { await page.goto(`${BASE}/places`); await settle(page); check('existing CMS route still renders (editor, /places)', (await page.locator('a', { hasText: 'Places' }).count()) > 0 && (await page.locator('a', { hasText: 'Sbuda Malloya' }).count()) === 0) })
+  await session(browser, {}, async (page, msgs) => {
+    await page.goto(`${BASE}/admin?tab=sample`); await settle(page)
+    const staging = /xploresoweto-staging/.test(await page.locator('main').innerText())
+    await page.getByRole('button', { name: /Add sample data…/ }).click(); const dlg = await page.getByRole('dialog').innerText()
+    const before = await page.evaluate(() => (window.__mock.calls || []).filter((c) => c === 'batch.commit').length)
+    await page.getByRole('button', { name: /Add to xploresoweto-staging/ }).click(); await page.waitForTimeout(800)
+    const after = await page.evaluate(() => (window.__mock.calls || []).filter((c) => c === 'batch.commit').length)
+    check('sample-data panel: confirmation names staging, nothing written before confirm, one batch per pack after', staging && /xploresoweto-staging/.test(dlg) && before === 0 && after === 6 && /\d+ created/.test(await page.locator('main').innerText()) && noLoop(msgs), `before=${before} after=${after}`)
+  })
+  await session(browser, {}, async (page) => {
+    await page.goto(`${BASE}/community`); await settle(page); await page.getByRole('button', { name: 'Load sample news' }).click(); await page.waitForTimeout(600)
+    check('existing per-collection button still works (Community → Load sample news)', /Added 6 items/.test(await page.locator('body').innerText()))
+  })
   await browser.close()
 } catch (e) { console.error(e); results.push({ name: 'run', ok: false }) } finally { server.kill() }
 const failed = results.filter((r) => !r.ok).length

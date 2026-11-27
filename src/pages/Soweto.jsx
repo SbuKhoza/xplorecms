@@ -1,9 +1,6 @@
-import { doc, getDocs, collection, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { Landmark, Image, ImagePlay, ListTree } from 'lucide-react'
-import { db } from '../firebase/Config'
-import { TOWNSHIP_SCHEMA, XPLORE_MENU_SCHEMA, XPLORE_MENU_SEED } from '../lib/schemas'
-import { slugify } from '../lib/utils'
-import seed from '../data/townshipsSeed.json'
+import { TOWNSHIP_SCHEMA, XPLORE_MENU_SCHEMA } from '../lib/schemas'
+import { runSamplePack } from '../sampleData/seed'
 import { PageHeader, Tabs } from '../components/ui'
 import CollectionManager from '../components/CollectionManager'
 import SeedButton from '../components/SeedButton'
@@ -18,29 +15,9 @@ const TABS = [
   { key: 'menu', label: 'Xplore menu', icon: ListTree },
 ]
 
-// Writes the built-in township content to Firestore, skipping any that already exist.
-async function seedTownships() {
-  const existing = new Set((await getDocs(collection(db, 'homescreen'))).docs.map((d) => d.id))
-  const batch = writeBatch(db)
-  let n = 0
-  seed.forEach((t) => {
-    const id = slugify(t.name)
-    if (existing.has(id)) return
-    batch.set(doc(db, 'homescreen', id), { ...t, type: 'township', isActive: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
-    n++
-  })
-  if (n) await batch.commit()
-  return n
-}
-
-// Loads the built-in Xplore tiles, only into an empty collection (never duplicates real content).
-async function seedMenu() {
-  if ((await getDocs(collection(db, 'xplore-menu'))).size) return 0
-  const batch = writeBatch(db)
-  XPLORE_MENU_SEED.forEach((m) => batch.set(doc(collection(db, 'xplore-menu')), { ...m, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }))
-  await batch.commit()
-  return XPLORE_MENU_SEED.length
-}
+// One-click importers (original behaviour, now through the shared idempotent engine: deterministic ids, create-only, never overwrite or delete).
+const seedTownships = () => runSamplePack('townships')
+const seedMenu = () => runSamplePack('menu')
 
 export default function Soweto() {
   const [tab, setTab] = useTab(TABS.map((t) => t.key))

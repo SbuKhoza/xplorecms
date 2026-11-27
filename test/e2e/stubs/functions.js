@@ -6,7 +6,7 @@ const DEFAULTS = {
   aiAdminListLearningCandidates: { candidates: [] }, aiAdminListKnowledge: { knowledge: [] },
 }
 export const getFunctions = () => ({})
-export const httpsCallable = (fns, name) => async (data) => {
+export const httpsCallable = (fns, name) => async () => {
   const c = cfg(); c.calls = [...(c.calls || []), 'call ' + name]
   const e = (c.errors || {})[name]
   if (e) throw Object.assign(new Error(e.message || 'x'), { code: 'functions/' + e.code })

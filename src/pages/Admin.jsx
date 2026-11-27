@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { sendPasswordResetEmail } from 'firebase/auth'
-import { Users, UserCircle, UserPlus, UserMinus } from 'lucide-react'
+import { Users, UserCircle, UserPlus, UserMinus, DatabaseZap } from 'lucide-react'
 import { auth, ENV } from '../firebase/Config'
 import { useAuth } from '../auth/AuthContext'
 import { useCollection } from '../hooks/useCollection'
 import { callFn } from '../lib/callable'
 import { fmtDate, toMs } from '../lib/utils'
+import SampleDataPanel from '../components/SampleDataPanel'
 import { Alert, Badge, Button, Card, Empty, Field, Input, PageHeader, Select, Spinner, Tabs, useToast } from '../components/ui'
 import { useTab } from '../hooks/useTab'
 
@@ -114,13 +115,14 @@ function Staff() {
 
 export default function Admin() {
   const { isSuper } = useAuth()
-  const tabs = [...(isSuper ? [{ key: 'staff', label: 'Staff', icon: Users }] : []), { key: 'profile', label: 'My profile', icon: UserCircle }]
+  const tabs = [...(isSuper ? [{ key: 'staff', label: 'Staff', icon: Users }, { key: 'sample', label: 'Sample data', icon: DatabaseZap }] : []), { key: 'profile', label: 'My profile', icon: UserCircle }]
   const [tab, setTab] = useTab(tabs.map((t) => t.key))
   return (
     <>
       <PageHeader title="Admin" subtitle={`Manage who can use this CMS, and your own profile. Environment: ${ENV.name} · ${ENV.projectId}`} />
       <Tabs tabs={tabs} value={tab} onChange={setTab} className="mb-5" />
       {tab === 'staff' && <Staff />}
+      {tab === 'sample' && isSuper && <SampleDataPanel />}
       {tab === 'profile' && <Profile />}
     </>
   )
