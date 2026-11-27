@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+vi.mock('../src/auth/AuthContext', async () => await import('./mocks/auth.js'))
 // In-memory Firestore: collections of docs by id. Only create-through-batch and list are used by the engine.
 const store = vi.hoisted(() => ({ cols: {}, batches: [], failCommit: false, denyList: false }))
 vi.mock('firebase/firestore', () => ({
@@ -20,6 +21,8 @@ import townships from '../src/data/townshipsSeed.json'
 
 beforeEach(() => { store.cols = {}; store.batches = []; store.failCommit = false; store.denyList = false })
 const db = {}
+const ACTOR = { isSuper: true, emailVerified: true }
+const CTX = { env: STAGING, actor: ACTOR }
 
 describe('original sample-data inventory (record counts)', () => {
   it('has the original six packs with the original counts', () => {
@@ -62,58 +65,54 @@ describe('compatibility with the mobile app and Malloya', () => {
 
 describe('engine: idempotent, create-only, never destructive', () => {
   it('creates a pack once with markers; a second run creates nothing', async () => {
-    const r1 = await runPack(db, 'news'); expect(r1).toMatchObject({ status: 'done', created: 6 }); expect(Object.values(store.cols.news).every((d) => d.isSample === true && d.sampleSource === 'xplorecms-original' && d.createdAt === '<ts>')).toBe(true)
-    const r2 = await runPack(db, 'news'); expect(r2).toMatchObject({ status: 'skipped', created: 0 }); expect(r2.skipped).toHaveLength(6); expect(Object.keys(store.cols.news)).toHaveLength(6); expect(store.batches).toEqual([6])
-  })
-  it('empty-only packs write nothing into a collection that already has manual records, and leave them untouched', async () => {
-    store.cols.news = { mine: { title: 'My own article', isActive: true } }
-    const r = await runPack(db, 'news'); expect(r.created).toBe(0); expect(r.skipped).toHaveLength(6); expect(r.skipped[0].reason).toBe('collection already has records'); expect(store.cols.news).toEqual({ mine: { title: 'My own article', isActive: true } })
+    const r1 = await runPack(db, 'news', CTX); expect(r1).toMatchObject({ status: 'done', created: 6 }); expect(Object.values(store.cols.news).every((d) => d.isSample === true && d.sampleSource === 'xplorecms-original' && d.createdAt === '<ts>')).toBe(true)
+    const r2 = await runPack(db, 'news', CTX); expect(r2).toMatchObject({ status: 'skipped', created: 0 }); expect(r2.skipped).toHaveLength(6); expect(Object.keys(store.cols.news)).toHaveLength(6); expect(store.batches).toEqual([6])
   })
   it('townships (by-id) add only the missing ones and never overwrite an existing township with the same id', async () => {
     store.cols.homescreen = { 'orlando-west': { name: 'Edited by hand', type: 'township', isActive: true }, hero: { type: 'hero' } }
-    const r = await runPack(db, 'townships'); expect(r.created).toBe(townships.length - (townships.some((t) => t.name === 'Orlando West') ? 1 : 0))
+    const r = await runPack(db, 'townships', CTX); expect(r.created).toBe(townships.length - (townships.some((t) => t.name === 'Orlando West') ? 1 : 0))
     expect(store.cols.homescreen['orlando-west'].name).toBe('Edited by hand'); expect(store.cols.homescreen.hero).toEqual({ type: 'hero' })
   })
-  it('never deletes anything', async () => { store.cols.events = { a: { x: 1 } }; await runPacks(db, STAGING, PACKS.map((p) => p.id)); expect(store.cols.events.a).toEqual({ x: 1 }) })
+  it('never deletes anything', async () => { store.cols.events = { a: { x: 1 } }; await runPacks(db, CTX, PACKS.map((p) => p.id)); expect(store.cols.events.a).toEqual({ x: 1 }) })
   it('a failed write is reported as failed, with nothing partially written and other packs still run', async () => {
-    store.failCommit = true; const rs = await runPacks(db, STAGING, ['news', 'events']); expect(rs.map((r) => r.status)).toEqual(['failed', 'failed']); expect(rs[0].failed[0].message).toMatch(/not applied/); expect(store.cols.news).toBeUndefined(); expect(totals(rs)).toEqual({ created: 0, skipped: 0, failed: 2 })
+    store.failCommit = true; const rs = await runPacks(db, CTX, ['news', 'events']); expect(rs.map((r) => r.status)).toEqual(['failed', 'failed']); expect(rs[0].failed[0].message).toMatch(/not applied/); expect(store.cols.news).toBeUndefined(); expect(totals(rs)).toEqual({ created: 0, skipped: 0, failed: 2 })
   })
-  it('a permission failure explains the rules requirement without leaking details', async () => { store.denyList = true; const r = await runPack(db, 'menu'); expect(r.status).toBe('failed'); expect(r.failed[0].message).toMatch(/synchronised staging rules/) })
+  it('a permission failure explains the rules requirement without leaking details', async () => { store.denyList = true; const r = await runPack(db, 'menu', CTX); expect(r.status).toBe('failed'); expect(r.failed[0].message).toMatch(/synchronised staging rules/) })
   it('listing pack writes into the right collections with the fixture values', async () => {
-    const r = await runPack(db, LISTING_PACK); expect(r.created).toBe(FIXTURE_LISTINGS.length)
+    const r = await runPack(db, LISTING_PACK, CTX); expect(r.created).toBe(FIXTURE_LISTINGS.length)
     expect(store.cols.restaurants['sample-r1']).toMatchObject({ name: "Gogo's Kitchen", openingHours: '08:00 - 17:00', price: 'R80 - R150', isActive: true, isSample: true, sampleSource: 'engine-fixture' })
     expect(store.cols.attractions['sample-a1'].price).toBe(60); expect(store.cols.accommodations['sample-ac1'].organisationId).toBeUndefined()
-    expect((await runPack(db, LISTING_PACK)).created).toBe(0)
+    expect((await runPack(db, LISTING_PACK, CTX)).created).toBe(0)
   })
-  it('totals across all packs', async () => { const rs = await runPacks(db, STAGING, ALL_PACKS.map((p) => p.id)); expect(totals(rs).created).toBe(8 + 10 + 4 + 6 + 6 + 4 + 10); expect(totals(rs).failed).toBe(0) })
+  it('totals across all packs', async () => { const rs = await runPacks(db, CTX, [...PACKS.map((p) => p.id), 'listings']); expect(totals(rs).created).toBe(8 + 10 + 4 + 6 + 6 + 4 + 10); expect(totals(rs).failed).toBe(0) })
 })
 
 describe('environment isolation', () => {
   it('the bulk action refuses production and unknown targets in the engine itself', async () => {
     expect(() => assertStagingTarget(PRODUCTION)).toThrow(SampleDataError); expect(() => assertStagingTarget({ isStaging: true, isProduction: false, projectId: 'xploresoweto' })).toThrow(/staging project/); expect(() => assertStagingTarget(null)).toThrow()
-    await expect(runPacks(db, PRODUCTION, ['news'])).rejects.toThrow(SampleDataError); expect(store.batches).toEqual([]); expect(store.cols.news).toBeUndefined()
+    await expect(runPacks(db, { env: PRODUCTION, actor: ACTOR }, ['news'])).rejects.toThrow(SampleDataError); expect(store.batches).toEqual([]); expect(store.cols.news).toBeUndefined()
   })
 })
 
 describe('Sample data panel', () => {
   it('writes nothing until confirmed; confirmation names the staging project; shows per-pack progress and totals', async () => {
-    render(<SampleDataPanel env={STAGING} firestore={db} />)
-    expect(screen.getAllByRole('checkbox')).toHaveLength(7); expect(screen.getByRole('checkbox', { name: /Test listings/ })).not.toBeChecked(); expect(screen.getByRole('checkbox', { name: 'News' })).toBeChecked()
+    render(<SampleDataPanel env={STAGING} firestore={db} actor={ACTOR} />)
+    expect(screen.getAllByRole('checkbox')).toHaveLength(7); expect(screen.getByRole('checkbox', { name: /Malloya fictional listings/ })).not.toBeChecked(); expect(screen.getByRole('checkbox', { name: 'News' })).toBeChecked()
     expect(store.batches).toEqual([])
-    await userEvent.click(screen.getByRole('button', { name: /Add sample data…/ })); const dlg = screen.getByRole('dialog'); expect(dlg).toHaveTextContent('xploresoweto-staging'); expect(store.batches).toEqual([])
-    await userEvent.click(within(dlg).getByRole('button', { name: /Add to xploresoweto-staging/ }))
-    expect(await screen.findByText(/38 created · 0 skipped · 0 failed/)).toBeInTheDocument(); expect(screen.getAllByText('done').length).toBe(6)
-    await userEvent.click(screen.getByRole('button', { name: /Add sample data…/ })); await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Add to/ }))
-    expect(await screen.findByText(/0 created · 38 skipped · 0 failed/)).toBeInTheDocument() // repeat is idempotent
+    await userEvent.click(screen.getByRole('button', { name: /Restore all sample data…/ })); const dlg = screen.getByRole('dialog'); expect(dlg).toHaveTextContent('xploresoweto-staging'); expect(store.batches).toEqual([])
+    await userEvent.click(within(dlg).getByRole('button', { name: /Restore in xploresoweto-staging/ }))
+    expect(await screen.findByText(/38 restored · 0 skipped · 0 failed/)).toBeInTheDocument(); expect(screen.getAllByText('done').length).toBe(6)
+    await userEvent.click(screen.getByRole('button', { name: /Restore all sample data…/ })); await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Restore in/ }))
+    expect(await screen.findByText(/0 restored · 38 skipped · 0 failed/)).toBeInTheDocument() // repeat is idempotent
   })
   it('prevents repeated clicks while running', async () => {
     let release; const { getDocs } = await import('firebase/firestore'); getDocs.mockImplementationOnce(() => new Promise((r) => { release = () => r({ size: 0, docs: [] }) }))
-    render(<SampleDataPanel env={STAGING} firestore={db} />); await userEvent.click(screen.getByRole('button', { name: /Add sample data…/ })); const go = within(screen.getByRole('dialog')).getByRole('button', { name: /Add to/ }); await userEvent.dblClick(go)
-    await waitFor(() => expect(screen.getByRole('button', { name: /Add sample data…/ })).toBeDisabled()); expect(screen.getByRole('checkbox', { name: 'News' })).toBeDisabled(); release()
-    await screen.findByText(/\d+ created · \d+ skipped · \d+ failed/)
+    render(<SampleDataPanel env={STAGING} firestore={db} actor={ACTOR} />); await userEvent.click(screen.getByRole('button', { name: /Restore all sample data…/ })); const go = within(screen.getByRole('dialog')).getByRole('button', { name: /Restore in/ }); await userEvent.dblClick(go)
+    await waitFor(() => expect(screen.getByRole('button', { name: /Restore all sample data…/ })).toBeDisabled()); expect(screen.getByRole('checkbox', { name: 'News' })).toBeDisabled(); release()
+    await screen.findByText(/\d+ restored · \d+ skipped · \d+ failed/)
   })
-  it('reports failures per pack', async () => { store.failCommit = true; render(<SampleDataPanel env={STAGING} firestore={db} />); await userEvent.click(screen.getByRole('button', { name: /Add sample data…/ })); await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Add to/ })); expect(await screen.findByText(/0 created · 0 skipped · 6 failed/)).toBeInTheDocument() })
+  it('reports failures per pack', async () => { store.failCommit = true; render(<SampleDataPanel env={STAGING} firestore={db} actor={ACTOR} />); await userEvent.click(screen.getByRole('button', { name: /Restore all sample data…/ })); await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Restore in/ })); expect(await screen.findByText(/0 restored · 0 skipped · 6 failed/)).toBeInTheDocument() })
   it('is disabled with an explanation in production, and cannot write', async () => {
-    render(<SampleDataPanel env={PRODUCTION} firestore={db} />); expect(screen.getByText(/never added to production/)).toBeInTheDocument(); expect(screen.getByRole('button', { name: /Add sample data…/ })).toBeDisabled(); expect(store.batches).toEqual([])
+    render(<SampleDataPanel env={PRODUCTION} firestore={db} actor={ACTOR} />); expect(screen.getByText(/never restored in production/)).toBeInTheDocument(); expect(screen.getByRole('button', { name: /Restore all sample data…/ })).toBeDisabled(); expect(store.batches).toEqual([])
   })
 })

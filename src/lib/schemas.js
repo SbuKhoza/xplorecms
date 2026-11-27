@@ -352,7 +352,7 @@ export const TOWNSHIP_SCHEMA = {
 
 /* ── Community: news, events, announcements ──────────────── */
 
-/* Sample content for the one-click "Load sample …" buttons. Dates are relative to today
+/* Sample content for the one-click "Restore sample …" buttons. Dates are relative to today
  * so events always look upcoming and announcements never look expired. */
 const daysFromNow = (d, h = 0, m = 0) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, m, 0, 0); return x }
 

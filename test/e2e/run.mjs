@@ -67,15 +67,15 @@ try {
   await session(browser, {}, async (page, msgs) => {
     await page.goto(`${BASE}/admin?tab=sample`); await settle(page)
     const staging = /xploresoweto-staging/.test(await page.locator('main').innerText())
-    await page.getByRole('button', { name: /Add sample data…/ }).click(); const dlg = await page.getByRole('dialog').innerText()
+    await page.getByRole('button', { name: /Restore all sample data…/ }).click(); const dlg = await page.getByRole('dialog').innerText()
     const before = await page.evaluate(() => (window.__mock.calls || []).filter((c) => c === 'batch.commit').length)
-    await page.getByRole('button', { name: /Add to xploresoweto-staging/ }).click(); await page.waitForTimeout(800)
+    await page.getByRole('button', { name: /Restore in xploresoweto-staging/ }).click(); await page.waitForTimeout(800)
     const after = await page.evaluate(() => (window.__mock.calls || []).filter((c) => c === 'batch.commit').length)
-    check('sample-data panel: confirmation names staging, nothing written before confirm, one batch per pack after', staging && /xploresoweto-staging/.test(dlg) && before === 0 && after === 6 && /\d+ created/.test(await page.locator('main').innerText()) && noLoop(msgs), `before=${before} after=${after}`)
+    check('sample-data panel: confirmation names staging, nothing written before confirm, one batch per pack after', staging && /xploresoweto-staging/.test(dlg) && before === 0 && after === 6 && /\d+ restored/.test(await page.locator('main').innerText()) && noLoop(msgs), `before=${before} after=${after}`)
   })
   await session(browser, {}, async (page) => {
-    await page.goto(`${BASE}/community`); await settle(page); await page.getByRole('button', { name: 'Load sample news' }).click(); await page.waitForTimeout(600)
-    check('existing per-collection button still works (Community → Load sample news)', /Added 6 items/.test(await page.locator('body').innerText()))
+    await page.goto(`${BASE}/community`); await settle(page); await page.getByRole('button', { name: "Restore sample news" }).click(); await page.waitForTimeout(600)
+    check('existing per-collection button still works (Community → Restore sample news)', /Restored 6 sample records/.test(await page.locator('body').innerText()))
   })
   await browser.close()
 } catch (e) { console.error(e); results.push({ name: 'run', ok: false }) } finally { server.kill() }

@@ -34,8 +34,8 @@ The active tab is stored in the URL (`?tab=`), so refresh/back/links work.
 
 ## Dynamic content
 
-- **Townships** → `homescreen` docs with `type: "township"` (history, legends, landmarks, facts, colours, aliases). On the Townships tab use **Import built-in townships** once to load the 8 that used to be hard-coded in the app.
-- **Transport** → `transport` docs. Use **Load sample routes** once on an empty collection.
+- **Townships** → `homescreen` docs with `type: "township"` (history, legends, landmarks, facts, colours, aliases). On the Townships tab use **Restore sample townships** (always visible) to add any of the 8 built-in ones that are missing.
+- **Transport** → `transport` docs. Use **Restore sample transport** (always visible) to add any missing sample routes.
 - **Hero image** → `homescreen/hero`; **News** → `news`; **Events** → `events`; **Announcements** → `announcements` (pinned, typed, optional start/expiry window).
 - Toggle **Active** on any item to hide it from the app without deleting it.
 

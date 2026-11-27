@@ -1,5 +1,4 @@
 import { useMemo } from 'react'
-import { runSamplePack } from '../sampleData/seed'
 import { TRANSPORT_MODES, TRANSPORT_SCHEMA } from '../lib/schemas'
 import { useCollection } from '../hooks/useCollection'
 import { PageHeader, Tabs } from '../components/ui'
@@ -7,7 +6,6 @@ import CollectionManager from '../components/CollectionManager'
 import SeedButton from '../components/SeedButton'
 import { useTab } from '../hooks/useTab'
 
-const seedRoutes = () => runSamplePack('transport')
 
 export default function Transport() {
   const { data } = useCollection('transport')
@@ -30,7 +28,7 @@ export default function Transport() {
       <CollectionManager
         key={tab} schema={TRANSPORT_SCHEMA} scope={scope}
         newDefaults={tab === 'all' ? undefined : { mode: tab }}
-        emptyAction={data.length === 0 && <SeedButton label="Load sample routes" onSeed={seedRoutes} />}
+        toolbar={<SeedButton pack="transport" label="Restore sample transport" />}
         emptyText="No routes yet. Add one, or load a few sample routes to get started."
       />
     </>
