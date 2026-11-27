@@ -7,7 +7,7 @@ import { ErrorPanel, KIND_LABEL, RefreshBar, Section, Skeleton, Stat, Truncated,
 
 const AREA = { unsupported_intent: 'Questions Malloya understood but has no feature for', no_match: 'Questions that matched nothing', missing_knowledge: 'Topics with no curated answer', feedback_unhelpful: 'Answers users marked unhelpful', feedback_correction: 'Answers users said were misrouted' }
 
-/** Built only from aiAdminLearningStats: anonymous signatures and counts. No messages, users, sentiment or satisfaction. */
+/** Built only from the learning-statistics callable: anonymous signatures and counts. No messages, users, sentiment or satisfaction. */
 export default function Intelligence() {
   const { service } = useMalloya()
   const q = useLoad(() => service.getLearningStats())

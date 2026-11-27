@@ -3,7 +3,7 @@ import { LUNA_CEILINGS } from './contract.js'
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
-/** aiAdminGetUsage may degrade to `{config:{enabled}}` only; every other section is then "unavailable", not zero. */
+/** The usage callable may degrade to `{config:{enabled}}` only; every other section is then "unavailable", not zero. */
 export function readUsage(res) {
   const c = res?.config
   if (!c || typeof c !== 'object') return { available: false }

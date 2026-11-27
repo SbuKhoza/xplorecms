@@ -14,7 +14,7 @@ const compact = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v 
 
 export function createMalloyaService(call) {
   const run = async (name, data) => { try { return await call(name, data) } catch (e) { throw explain(e) } }
-  return {
+  const api = {
     getUsage: () => run('aiAdminGetUsage', {}),
     getLearningStats: () => run('aiAdminLearningStats', {}),
 
@@ -50,4 +50,6 @@ export function createMalloyaService(call) {
       return run('aiAdminPurgeLearning', { scope })
     },
   }
+  // Every method returns a promise, so validation failures reject (like server failures) instead of throwing synchronously.
+  return Object.fromEntries(Object.entries(api).map(([k, f]) => [k, async (...a) => f(...a)]))
 }
