@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { compare } from '../scripts/compare-township-seeds.mjs'
+import { compare } from '../scripts/lib/township-compare.mjs'
 
-const file = readFileSync(resolve(process.cwd(), 'src/data/townshipsSeed.json'))
+const file = Buffer.from(readFileSync(resolve(process.cwd(), 'src/data/townshipsSeed.json'), 'utf8').replace(/\r\n/g, '\n'))
 const crlf = Buffer.from(file.toString('utf8').replace(/\r\n/g, '\n').replace(/\n/g, '\r\n'))
 const reformatted = Buffer.from(JSON.stringify(JSON.parse(file.toString('utf8')), null, 4))
 
