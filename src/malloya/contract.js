@@ -30,6 +30,7 @@ export const LUNA_LIMIT_FIELDS = {
 export const LUNA_BREAKER_FIELDS = { failureThreshold: { min: 1, max: 50 }, windowSeconds: { min: 5, max: 600 }, recoverySeconds: { min: 5, max: 600 }, leaseSeconds: { min: 10, max: 120 } }
 export const LEASE_MARGIN_MS = 2000 // timeoutMs + margin must fit inside the breaker lease; the backend refuses otherwise (its exact margin is not published here, so the server decides)
 
+const hasControl = (s) => [...s].some((ch) => { const c = ch.charCodeAt(0); return c < 32 || c === 127 })
 const isInt = (v) => Number.isInteger(v)
 const OBJECT_ID = /^[a-f0-9]{24}$/
 export class ContractError extends Error { constructor(code, message) { super(message); this.name = 'ContractError'; this.code = code } }
@@ -59,7 +60,7 @@ export function checkAnswerText(t) {
   if (typeof t !== 'string') bad('invalid-text', 'Enter the answer text.')
   const s = t.replace(/\s+/g, ' ').trim()
   if (s.length < 10 || s.length > 500) bad('invalid-text', 'The answer must be 10–500 characters.')
-  if (/[\u0000-\u001f\u007f<>]/.test(s)) bad('invalid-text', 'The answer can’t contain < or > or control characters.')
+  if ((hasControl(s) || /[<>]/.test(s))) bad('invalid-text', 'The answer can’t contain < or > or control characters.')
   if (PII.some((re) => re.test(s.toLowerCase()))) bad('invalid-text', 'The answer can’t contain links, email addresses, handles or phone-number-like digits.')
   return s
 }
@@ -69,7 +70,7 @@ export function checkAlias(a) {
   return a
 }
 export function checkCanonical(c) {
-  if (typeof c !== 'string' || c.trim().length < 3 || c.trim().length > 60 || /[\u0000-\u001f<>]/.test(c)) bad('invalid-canonical', 'Enter the place Malloya should resolve this alias to (3–60 characters).')
+  if (typeof c !== 'string' || c.trim().length < 3 || c.trim().length > 60 || (hasControl(c) || /[<>]/.test(c))) bad('invalid-canonical', 'Enter the place Malloya should resolve this alias to (3–60 characters).')
   return c.trim()
 }
 
