@@ -1,6 +1,7 @@
 import { Field, Input, Textarea, Select, Toggle } from './ui'
 import { StringList, ObjectList, ImagesField, CoordinatesField, GradientField } from './fields'
 import { getPath, setPath, cn, looksLikeTimestamp } from '../lib/utils'
+import { validateExternalUrl } from '../lib/externalUrl'
 
 const span = { full: 'sm:col-span-6', half: 'sm:col-span-3', third: 'sm:col-span-2' }
 
@@ -35,6 +36,16 @@ export default function SchemaForm({ sections, values, onChange, suggestions = {
         return <ImagesField value={v} onChange={(x) => set(f.key, x)} folder={f.folder} accept={f.accept} />
       case 'image':
         return <ImagesField multiple={false} value={v} onChange={(x) => set(f.key, x)} folder={f.folder} />
+      case 'url': {
+        const r = validateExternalUrl(v)
+        return (
+          <div>
+            <Input type="url" inputMode="url" autoComplete="off" value={v ?? ''} onChange={(e) => set(f.key, e.target.value)} placeholder={f.placeholder} aria-invalid={!r.ok} aria-describedby={`${f.key}-url-note`} />
+            {!r.ok && <p id={`${f.key}-url-note`} role="alert" className="mt-1 text-xs font-semibold text-red-600">{r.error}</p>}
+            {r.ok && r.insecure && <p id={`${f.key}-url-note`} className="mt-1 text-xs text-muted">This address is not secure (http). https:// is preferred when the site supports it.</p>}
+          </div>
+        )
+      }
       case 'coords':
         return <CoordinatesField value={v || {}} onChange={(x) => set(f.key, x)} />
       case 'gradient':
@@ -76,6 +87,7 @@ export function buildPayload(sections, values) {
     let c = v
     switch (f.type) {
       case 'text': case 'textarea': case 'select': c = typeof v === 'string' ? v.trim() : v ?? ''; break
+      case 'url': c = typeof v === 'string' ? v.trim() : ''; break // validated before saving (CollectionManager); '' = no link
       case 'number': c = v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v); break
       case 'strings': c = (v || []).map((x) => String(x).trim()).filter(Boolean); break
       case 'numbers': c = (v || []).map(Number).filter((n) => Number.isFinite(n) && n > 0); break

@@ -5,6 +5,7 @@ import { db } from '../firebase/Config'
 import { useCollection } from '../hooks/useCollection'
 import { Alert, Badge, Button, Card, Empty, Modal, SearchBox, Select, Spinner, Toggle, useToast } from './ui'
 import SchemaForm, { buildPayload } from './SchemaForm'
+import { validateExternalUrl } from '../lib/externalUrl'
 import { slugify, getPath, toMs, toLocalInput, looksLikeTimestamp } from '../lib/utils'
 
 /**
@@ -77,6 +78,11 @@ export default function CollectionManager({ schema, scope, newDefaults, toolbar,
   const save = async () => {
     const missing = required.find((f) => !String(getPath(editing.values, f.key) ?? '').trim())
     if (missing) return toast.error(`${missing.label} is required`)
+    for (const f of allFields) { // optional URL fields: empty is fine, anything else must be a valid http(s) address
+      if (f.type !== 'url') continue
+      const r = validateExternalUrl(getPath(editing.values, f.key))
+      if (!r.ok) return toast.error(`${f.label}: ${r.error}`)
+    }
     setSaving(true)
     try {
       const payload = { ...buildPayload(sections, editing.values), updatedAt: serverTimestamp() }
