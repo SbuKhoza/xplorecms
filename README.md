@@ -3,12 +3,13 @@
 Content admin for the Xplore Soweto app. React 19 + Vite + **Tailwind CSS v4** (no UI library) + Firebase.
 
 ```bash
-npm install
-cp .env.example .env   # optional – falls back to the xploresoweto project's public web config
-npm run dev
+npm ci
+npm run dev   # STAGING (xploresoweto-staging). There is no production fallback.
 ```
 
-## Structure — 6 pages, everything else is tabs
+Environments, build commands and the production confirmation: [docs/ENVIRONMENTS.md](docs/ENVIRONMENTS.md). Sbuda Malloya Administration Centre (Super Admin): [docs/MALLOYA_ADMIN_CENTRE.md](docs/MALLOYA_ADMIN_CENTRE.md). Security: [docs/SECURITY_REMEDIATION.md](docs/SECURITY_REMEDIATION.md). Backend limits: [docs/BACKEND_INTEGRATION_REPORT.md](docs/BACKEND_INTEGRATION_REPORT.md).
+
+## Structure — 6 content pages plus the Super Admin-only Sbuda Malloya area
 
 | Page | Tabs |
 |---|---|
@@ -19,6 +20,7 @@ npm run dev
 | **Transport** | All · Bus · Train · Taxi (+ any new mode found in the data) |
 | **Approvals** | Provider applications · Listing submissions · Organisations |
 | **Admin** | Staff (super admin only) · My profile |
+| **Sbuda Malloya** (super admin only) | Dashboard · Learning Centre · Knowledge Base · Conversation Intelligence · Luna Management · Usage & Costs · Privacy & Safety · Audit History |
 
 The active tab is stored in the URL (`?tab=`), so refresh/back/links work.
 
@@ -39,7 +41,7 @@ The active tab is stored in the URL (`?tab=`), so refresh/back/links work.
 
 ## Firebase project and access
 
-The CMS talks to the **same Firebase project as the app: `xploresoweto`** (Auth, Firestore, Storage, Cloud Functions in `africa-south1`). Nothing in it points at the old project any more.
+The CMS talks to **one Firebase project per build**: `xploresoweto-staging` for development and staging builds, `xploresoweto` only for an explicit `npm run build:production` (Auth, Firestore, Storage, Cloud Functions in `africa-south1`). See docs/ENVIRONMENTS.md.
 
 Only **staff** can sign in. There is no registration screen: staff are normal app accounts that have been granted access.
 

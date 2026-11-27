@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { sendPasswordResetEmail } from 'firebase/auth'
 import { Users, UserCircle, UserPlus, UserMinus } from 'lucide-react'
-import { auth } from '../firebase/Config'
+import { auth, ENV } from '../firebase/Config'
 import { useAuth } from '../auth/AuthContext'
 import { useCollection } from '../hooks/useCollection'
 import { callFn } from '../lib/callable'
@@ -118,7 +118,7 @@ export default function Admin() {
   const [tab, setTab] = useTab(tabs.map((t) => t.key))
   return (
     <>
-      <PageHeader title="Admin" subtitle="Manage who can use this CMS, and your own profile." />
+      <PageHeader title="Admin" subtitle={`Manage who can use this CMS, and your own profile. Environment: ${ENV.name} · ${ENV.projectId}`} />
       <Tabs tabs={tabs} value={tab} onChange={setTab} className="mb-5" />
       {tab === 'staff' && <Staff />}
       {tab === 'profile' && <Profile />}
