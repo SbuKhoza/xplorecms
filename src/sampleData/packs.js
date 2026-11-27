@@ -2,6 +2,7 @@ import { ANNOUNCEMENTS_SEED, EVENTS_SEED, NEWS_SEED, TRANSPORT_SEED, XPLORE_MENU
 import { slugify } from '../lib/utils'
 import townships from '../data/townshipsSeed.json'
 import { FIXTURE_LISTINGS } from './fixtureListings'
+import { PLACE_SCHEMAS } from '../lib/schemas'
 
 // Sample-data packs. The ORIGINAL packs reuse the CMS's own seed definitions unchanged (values, text, order); the only additions are
 //   * a deterministic document id (so a repeat run is idempotent and can never duplicate), and
@@ -32,7 +33,20 @@ export const PACKS = [
 // fictional records of the app's own Malloya test fixture (functions/test/engine_fixture.js), copied verbatim apart from the documented field
 // mapping. They are offered (a) per category, for the Places pages, and (b) as one optional "Malloya fictional listings" selection in the
 // consolidated panel. Both write the SAME ids, so using one after the other never duplicates anything. Nothing is invented or added.
-const listingItems = (names) => () => FIXTURE_LISTINGS.filter((l) => names.includes(l.collection)).map(({ collection, id, data }) => ({ collection, id: `sample-${id}`, data }))
+// A record saved by the CMS forms always carries every list field as an array (buildPayload writes [] for an empty list). The fixture records
+// predate that and simply lack them, so a sample record created from the fixture is completed with EMPTY lists only - the same shape the CMS
+// itself would have saved. Nothing is invented: no images, tags, dishes, table sizes, services or hours are added.
+export function withSchemaListDefaults(collection, data) {
+  const schema = PLACE_SCHEMAS[collection]; if (!schema) return data
+  const out = { ...data }
+  for (const f of schema.sections.flatMap((s) => s.fields)) {
+    if (!['strings', 'numbers', 'images', 'objects'].includes(f.type) || f.key.includes('.')) continue
+    if (out[f.key] === undefined) out[f.key] = []
+  }
+  if (collection === 'business' && out.gallery === undefined) out.gallery = { images: [] }
+  return out
+}
+const listingItems = (names) => () => FIXTURE_LISTINGS.filter((l) => names.includes(l.collection)).map(({ collection, id, data }) => ({ collection, id: `sample-${id}`, data: withSchemaListDefaults(collection, data) }))
 const LISTING_BASE = { source: 'engine-fixture', original: false, keyOf: (d) => normKey(d.name) }
 export const LISTING_CATEGORY_PACKS = [
   { ...LISTING_BASE, id: 'restaurants', label: 'Restaurants', collection: 'restaurants', items: listingItems(['restaurants']) },

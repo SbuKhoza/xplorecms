@@ -46,6 +46,7 @@ export const PLACE_SCHEMAS = {
         { key: 'type', label: 'Type', type: 'text', suggest: true, width: 'half' },
         common.description, common.location,
         { key: 'openingHours', label: 'Opening hours', type: 'text', width: 'half' },
+        { key: 'price', label: 'Price range (optional)', type: 'text', placeholder: 'e.g. R80 - R150', width: 'half' },
         { key: 'availability', label: 'Availability', type: 'select', options: ['Available', 'Reservations Required', 'Reserved', 'Not Available'], width: 'half' },
         common.rating, common.reviews,
       ] },

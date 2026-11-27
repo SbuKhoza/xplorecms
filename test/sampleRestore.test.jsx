@@ -5,12 +5,24 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../src/auth/AuthContext', async () => await import('./mocks/auth.js'))
-const store = vi.hoisted(() => ({ cols: {}, batches: [], writes: [], deletes: 0 }))
+const store = vi.hoisted(() => ({ cols: {}, batches: [], beforeCommit: null, writes: [], deletes: 0 }))
 vi.mock('firebase/firestore', () => ({
   collection: (db, name) => ({ __col: name }), doc: (db, c, id) => ({ __c: c, __id: id }), serverTimestamp: () => '<ts>',
   getDocs: vi.fn(async (q) => { const c = store.cols[q.__col] || {}; return { docs: Object.entries(c).map(([id, d]) => ({ id, data: () => d })) } }),
   onSnapshot: (q, ok) => { const c = store.cols[q.__col] || {}; Promise.resolve().then(() => ok({ docs: Object.entries(c).map(([id, d]) => ({ id, data: () => d })) })); return () => {} },
-  writeBatch: () => { const ops = []; return { set: (ref, data) => ops.push([ref, data]), delete: () => { store.deletes += 1 }, commit: vi.fn(async () => { store.batches.push(ops.length); for (const [r, d] of ops) { (store.cols[r.__c] ||= {})[r.__id] = d; store.writes.push(`${r.__c}/${r.__id}`) } }) } },
+  runTransaction: async (db, fn) => { // models Firestore: retries the callback when a document it read has changed before commit
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const ops = [], read = new Map()
+      const tx = { get: async (ref) => { const d = (store.cols[ref.__c] || {})[ref.__id]; read.set(`${ref.__c}/${ref.__id}`, d); return { exists: () => d !== undefined, data: () => d } }, set: (ref, data) => ops.push([ref, data]) }
+      const out = await fn(tx)
+      if (store.beforeCommit) { const h = store.beforeCommit; store.beforeCommit = null; h() }
+      const changed = [...read].some(([k, v]) => { const [c, id] = k.split('/'); return (store.cols[c] || {})[id] !== v })
+      if (changed) continue
+      if (ops.length) { store.batches.push(ops.length); for (const [r, d] of ops) { (store.cols[r.__c] ||= {})[r.__id] = d; store.writes?.push(`${r.__c}/${r.__id}`) } }
+      return out
+    }
+    throw new Error('transaction retries exhausted')
+  },
   addDoc: vi.fn(), setDoc: vi.fn(), updateDoc: vi.fn(), deleteDoc: vi.fn(), query: (x) => x, orderBy: () => ({}), where: () => ({}),
 }))
 vi.mock('../src/firebase/Config', async () => { const { resolveEnvironment } = await import('../src/config/env'); return { ENV: resolveEnvironment({ VITE_APP_ENV: 'staging' }), db: { __db: true }, auth: {}, storage: {} } })
@@ -149,5 +161,33 @@ describe('consolidated "Restore all sample data"', () => {
   it('is disabled for production and for a non-Super-Admin, and writes nothing', async () => {
     const a = wrap(<SampleDataPanel env={PRODUCTION} firestore={db} actor={ACTOR} />); expect(screen.getByRole('button', { name: /Restore all sample data…/ })).toBeDisabled(); a.unmount()
     wrap(<SampleDataPanel env={STAGING} firestore={db} actor={{ isSuper: false, emailVerified: true }} />); expect(screen.getByRole('button', { name: /Restore all sample data…/ })).toBeDisabled(); expect(screen.getByText(/Only a verified, active Super Admin/)).toBeInTheDocument(); expect(store.writes).toEqual([])
+  })
+})
+
+describe('create-only restore under concurrency', () => {
+  it('a record created between the listing and the write is never overwritten', async () => {
+    const target = ids('news')[0]
+    store.beforeCommit = () => { (store.cols.news ||= {})[target] = { title: 'Edited by a colleague meanwhile' } }
+    const r = await runPack(db, 'news', CTX)
+    expect(store.cols.news[target]).toEqual({ title: 'Edited by a colleague meanwhile' })
+    expect(r.skipped.some((s) => s.id === `news/${target}`)).toBe(true)
+    expect(Object.keys(store.cols.news)).toHaveLength(ids('news').length) // everything else was still restored
+  })
+  it('two restores started at the same moment write each record once and overwrite nothing', async () => {
+    const [a, b] = await Promise.all([runPack(db, 'events', CTX), runPack(db, 'events', CTX)])
+    expect(a.created + b.created).toBe(ids('events').length)
+    expect(store.writes.filter((w) => w.startsWith('events/'))).toHaveLength(ids('events').length)
+    expect(new Set(store.writes).size).toBe(store.writes.length)
+  })
+  it('a failed commit writes nothing (all-or-nothing) and reports an error', async () => {
+    store.beforeCommit = () => { throw Object.assign(new Error('unavailable'), { code: 'unavailable' }) }
+    const r = await runPack(db, 'transport', CTX).catch((e) => e)
+    expect(store.cols.transport || {}).toEqual({})
+    expect(r).toMatchObject({ status: 'failed', created: 0 })
+  })
+  it('the engine never uses an unconditional batch write', async () => {
+    const src = (await import('../src/sampleData/engine.js?raw')).default
+    expect(src).not.toMatch(/writeBatch|batch\.set/)
+    expect(src).toMatch(/runTransaction/)
   })
 })

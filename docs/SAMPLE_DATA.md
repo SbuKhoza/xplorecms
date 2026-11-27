@@ -44,3 +44,11 @@ Every original record has `isActive === true` (what the app queries and the rule
 ## townshipsSeed.json: original vs staging
 
 `node scripts/compare-township-seeds.mjs <original>\src\data\townshipsSeed.json <staging>\src\data\townshipsSeed.json` compares the **parsed** JSON and reports identical bytes, line-ending/BOM/whitespace-only differences, or a real content difference (with the differing record indexes). In this repository the file is byte-identical to its first committed version; `.gitattributes` has `* text=auto`, so a Windows checkout may write CRLF and change the hash without changing the content.
+
+## Create-only under concurrency (listing-stability update)
+
+Restoration writes each pack with a Firestore **transaction** that re-reads every target document and sets only the ones that still do not exist
+(previously a batch `set`, which would silently replace a record created between the listing and the write). Two operators restoring at once, or an
+edit made mid-restore, can no longer be overwritten; the later writer reports those records as "already exists". Listing sample records are also
+completed with the empty lists the CMS forms always save (`images: []`, `tags: []`, …) so the mobile app never meets a missing list; no values are invented.
+See `docs/LISTING_SCHEMA_MATRIX.md`.

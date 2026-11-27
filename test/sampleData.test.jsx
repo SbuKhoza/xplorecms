@@ -4,11 +4,24 @@ import userEvent from '@testing-library/user-event'
 
 vi.mock('../src/auth/AuthContext', async () => await import('./mocks/auth.js'))
 // In-memory Firestore: collections of docs by id. Only create-through-batch and list are used by the engine.
-const store = vi.hoisted(() => ({ cols: {}, batches: [], failCommit: false, denyList: false }))
+const store = vi.hoisted(() => ({ cols: {}, batches: [], beforeCommit: null, failCommit: false, denyList: false }))
 vi.mock('firebase/firestore', () => ({
   collection: (db, name) => ({ __col: name }), doc: (db, c, id) => ({ __c: c, __id: id }), serverTimestamp: () => '<ts>',
   getDocs: vi.fn(async (q) => { if (store.denyList) throw Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' }); const c = store.cols[q.__col] || {}; return { size: Object.keys(c).length, docs: Object.entries(c).map(([id, d]) => ({ id, data: () => d })) } }),
-  writeBatch: () => { const ops = []; return { set: (ref, data) => ops.push([ref, data]), commit: vi.fn(async () => { if (store.failCommit) throw Object.assign(new Error('unavailable'), { code: 'unavailable' }); store.batches.push(ops.length); for (const [r, d] of ops) (store.cols[r.__c] ||= {})[r.__id] = d }) } },
+  runTransaction: async (db, fn) => { // models Firestore: retries the callback when a document it read has changed before commit
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const ops = [], read = new Map()
+      const tx = { get: async (ref) => { const d = (store.cols[ref.__c] || {})[ref.__id]; read.set(`${ref.__c}/${ref.__id}`, d); return { exists: () => d !== undefined, data: () => d } }, set: (ref, data) => ops.push([ref, data]) }
+      const out = await fn(tx)
+      if (store.beforeCommit) { const h = store.beforeCommit; store.beforeCommit = null; h() }
+      if (store.failCommit) throw Object.assign(new Error('unavailable'), { code: 'unavailable' })
+      const changed = [...read].some(([k, v]) => { const [c, id] = k.split('/'); return (store.cols[c] || {})[id] !== v })
+      if (changed) continue
+      if (ops.length) { store.batches.push(ops.length); for (const [r, d] of ops) { (store.cols[r.__c] ||= {})[r.__id] = d; store.writes?.push(`${r.__c}/${r.__id}`) } }
+      return out
+    }
+    throw new Error('transaction retries exhausted')
+  },
 }))
 vi.mock('../src/firebase/Config', async () => { const { resolveEnvironment } = await import('../src/config/env'); return { ENV: resolveEnvironment({ VITE_APP_ENV: 'staging' }), db: { __db: true } } })
 import { runPack, runPacks, assertStagingTarget, totals, SampleDataError } from '../src/sampleData/engine'

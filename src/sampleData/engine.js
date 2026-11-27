@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, serverTimestamp, writeBatch } from 'firebase/firestore'
+import { collection, doc, getDocs, runTransaction, serverTimestamp } from 'firebase/firestore'
 import { SAMPLE_MARK, packById } from './packs'
 
 export class SampleDataError extends Error { constructor(code, message) { super(message); this.name = 'SampleDataError'; this.code = code } }
@@ -31,6 +31,9 @@ const guard = (ctx) => { assertStagingTarget(ctx?.env); assertSuperAdmin(ctx?.ac
  *     and records the operator created or renamed-to by hand), AND
  *   - it is not a duplicate of another item in the same run.
  * Other records in the collection never block restoration (the old "collection must be empty" rule is gone).
+ * CREATE-ONLY UNDER CONCURRENCY: the listing above is only a first filter. The write itself is a transaction that re-reads every target id and
+ * writes only the ones that still do not exist, so two operators (or two tabs) restoring at the same moment, or a record created or edited
+ * between the listing and the write, can never be overwritten: the later writer simply skips it. (A plain batch `set` would silently replace it.)
  * Returns { packId, label, status: 'done'|'skipped'|'failed', created, skipped: [{id, reason}], failed: [{id?, message}] }.
  */
 export async function runPack(db, packOrId, ctx) {
@@ -55,10 +58,20 @@ export async function runPack(db, packOrId, ctx) {
       todo.push(it)
     }
     if (todo.length) {
-      const batch = writeBatch(db)
-      for (const it of todo) batch.set(doc(db, it.collection, it.id), { ...it.data, ...SAMPLE_MARK(pack.source), createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
-      await batch.commit() // all-or-nothing per pack
-      res.created = todo.length
+      // all-or-nothing per pack; Firestore retries the callback if any document it read changes before commit
+      const written = await runTransaction(db, async (tx) => {
+        const refs = todo.map((it) => doc(db, it.collection, it.id))
+        const snaps = await Promise.all(refs.map((r) => tx.get(r))) // every read before any write
+        const out = []
+        todo.forEach((it, i) => {
+          if (snaps[i].exists()) return
+          tx.set(refs[i], { ...it.data, ...SAMPLE_MARK(pack.source), createdAt: serverTimestamp(), updatedAt: serverTimestamp() })
+          out.push(it)
+        })
+        return out
+      })
+      res.created = written.length
+      for (const it of todo) if (!written.includes(it)) res.skipped.push({ id: `${it.collection}/${it.id}`, reason: 'already exists' }) // created by someone else meanwhile
     }
     res.status = res.created ? 'done' : 'skipped'
   } catch (e) { res.status = 'failed'; res.failed.push({ message: explain(e) }) }

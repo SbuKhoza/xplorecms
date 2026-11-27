@@ -11,3 +11,4 @@ export const getCountFromServer = async () => ({ data: () => ({ count: 0 }) })
 export const onSnapshot = (q, ok) => { const rows = (cfg().collections || {})[col(q)] || []; setTimeout(() => ok({ docs: rows.map((r) => ({ id: r.id, data: () => r })) }), 0); return () => {} }
 export const setDoc = async (ref) => log('setDoc ' + ref.__doc); export const addDoc = async () => { log('addDoc'); return { id: 'x' } }
 export const writeBatch = () => ({ set: () => {}, commit: async () => log('batch.commit') })
+export const runTransaction = async (_db, fn) => { const tx = { get: async () => ({ exists: () => false }), set: () => {} }; const r = await fn(tx); log('batch.commit'); return r }
