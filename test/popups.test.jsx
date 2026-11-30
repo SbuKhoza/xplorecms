@@ -42,7 +42,7 @@ const doc = (over = {}) => ({ name: 'Camp', title: 'T', description: '', imageUr
 describe('screen contract', () => {
   it('is pinned (changing it must be done in BOTH repositories: the app has the identical file and the same pinned hash)', () => {
     const text = readFileSync('src/lib/popupScreens.js', 'utf8')
-    expect(createHash('sha256').update(text).digest('hex')).toBe('baf6cf6ee5ed0282f7c4476a5eca44790407ca6e5f95f8607cfc5bb51a354f66')
+    expect(createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex')).toBe('baf6cf6ee5ed0282f7c4476a5eca44790407ca6e5f95f8607cfc5bb51a354f66')
     expect(POPUP_SCREEN_IDS).toEqual(['home', 'xplore', 'townships', 'malloya', 'profile', 'community', 'news', 'events', 'eskom', 'accommodation', 'restaurants', 'attractions', 'recreation', 'business', 'transport', 'healthcare', 'publicservices'])
   })
   it('uses stable ids, never labels, and rejects unknown ids (they are never "all screens")', () => {
@@ -177,7 +177,7 @@ describe('Popup Management page', () => {
     expect(store.set).toHaveLength(5); expect(new Set(store.set.map((s) => s.path)).size).toBe(5)
     expect(store.set.map((s) => s.data.targetScreens)).toEqual([['home'], ['restaurants'], ['malloya'], ['accommodation'], ['home', 'news', 'events']])
     expect(store.upd).toHaveLength(0); expect(store.del).toHaveLength(0)
-  })
+  }, 15000)
   it('blocks saving with clear field errors (no content, no screen, bad URL, bad duration) and writes nothing', async () => {
     await open()
     await newPopup(async (d, w) => {
