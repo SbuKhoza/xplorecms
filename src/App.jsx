@@ -12,6 +12,7 @@ import Admin from './pages/Admin'
 import Approvals from './pages/Approvals'
 import MalloyaRoutes from './malloya/MalloyaRoutes'
 import Popups from './pages/Popups'
+import PoiRoutes from './poi/PoiRoutes'
 
 function Protected({ children }) {
   const { user, loading, isAllowed } = useAuth()
@@ -36,6 +37,7 @@ export default function App() {
               <Route path="admin" element={<Admin />} />
               <Route path="popups" element={<Popups />} />
               <Route path="malloya/*" element={<MalloyaRoutes />} />
+              <Route path="poi/*" element={<PoiRoutes />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

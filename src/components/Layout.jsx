@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { LayoutDashboard, MapPinned, Landmark, Megaphone, Bus, ShieldCheck, ClipboardCheck, LogOut, Sparkles, LayoutTemplate } from 'lucide-react'
+import { LayoutDashboard, MapPinned, Landmark, Megaphone, Bus, ShieldCheck, ClipboardCheck, LogOut, Sparkles, LayoutTemplate, Users } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { cn } from '../lib/utils'
 
@@ -12,10 +12,11 @@ export const NAV = [
   { to: '/approvals', label: 'Approvals', icon: ClipboardCheck },
   { to: '/admin', label: 'Admin', icon: ShieldCheck },
   { to: '/popups', label: 'Popups', icon: LayoutTemplate, superOnly: true },
+  { to: '/poi', label: 'Person of Interest', icon: Users, superOnly: true },
   { to: '/malloya', label: 'Sbuda Malloya', icon: Sparkles, superOnly: true },
 ]
 
-/** Nav visibility only; /malloya is separately protected by MalloyaGuard and every callable re-authorises on the server. */
+/** Nav visibility only; /malloya and /poi are separately protected by MalloyaGuard and every callable re-authorises on the server. */
 export const visibleNav = (isSuper) => NAV.filter((n) => !n.superOnly || isSuper)
 
 export default function Layout() {

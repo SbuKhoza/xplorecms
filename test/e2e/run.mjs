@@ -77,6 +77,29 @@ try {
     await page.goto(`${BASE}/community`); await settle(page); await page.getByRole('button', { name: "Restore sample news" }).click(); await page.waitForTimeout(600)
     check('existing per-collection button still works (Community → Restore sample news)', /Restored 6 sample records/.test(await page.locator('body').innerText()))
   })
+  // ---- Person of Interest (Super Admin only). Firestore/functions are stubs; nothing can reach Firebase.
+  const POI_TABS = ['dashboard', 'queue/pending', 'queue/corrections', 'queue/published', 'queue/closed', 'queue/rejected', 'wanted', 'requests']
+  for (const t of POI_TABS) await session(browser, {}, async (page, msgs) => {
+    await page.goto(`${BASE}/poi/${t}`); await settle(page)
+    check(`direct URL /poi/${t}: renders, stays, no loop`, page.url().endsWith(`/poi/${t}`) && (await page.locator('nav[aria-label="Person of Interest sections"]').count()) === 1 && noLoop(msgs), page.url())
+  })
+  for (const p of ['/poi', '/poi/', '/poi/nonsense', '/poi/queue/nonsense']) await session(browser, {}, async (page, msgs) => {
+    await page.goto(BASE + p); await settle(page); check(`unknown/bare URL ${p}: settles on the dashboard, no loop`, /\/poi\/(dashboard|queue\/nonsense)$/.test(page.url()) && noLoop(msgs) && (await nav(page)) <= 4, page.url())
+  })
+  await session(browser, { claims: { editor: true } }, async (page, msgs) => {
+    await page.goto(`${BASE}/poi/queue/pending`); await settle(page)
+    check('Person of Interest (editor): access denied, no section, nothing read, no loop', /Super Admins only/.test(await page.locator('[role=alert]').first().textContent()) && (await page.locator('nav[aria-label="Person of Interest sections"]').count()) === 0 && !(await page.evaluate(() => (window.__mock.calls || []).some((c) => /poi-/.test(c)))) && noLoop(msgs))
+  })
+  await session(browser, { collections: { 'poi-wanted-notices': [{ id: 'w1', name: 'Fictional Subject', authority: 'Test Police Service', officialSource: 'Test Gazette', reference: 'R1', verification: { status: 'verified' } }] } }, async (page) => {
+    await page.goto(`${BASE}/poi/wanted`); await settle(page)
+    const t = await page.locator('main').innerText(); check('official wanted notices are read-only: listed with provenance, take-down only, no create control', /Fictional Subject/.test(t) && /cannot create or edit/.test(t) && (await page.getByRole('button', { name: /add|create|new notice|publish|edit/i }).count()) === 0)
+  })
+  await session(browser, {}, async (page) => {
+    await page.goto(`${BASE}/`); await settle(page); check('sidebar shows Person of Interest to a Super Admin', (await page.locator('a', { hasText: 'Person of Interest' }).count()) > 0)
+  })
+  await session(browser, { editorCase: 1, claims: { editor: true } }, async (page) => {
+    await page.goto(`${BASE}/places`); await settle(page); check('sidebar hides Person of Interest from an editor', (await page.locator('a', { hasText: 'Person of Interest' }).count()) === 0)
+  })
   await browser.close()
 } catch (e) { console.error(e); results.push({ name: 'run', ok: false }) } finally { server.kill() }
 const failed = results.filter((r) => !r.ok).length
