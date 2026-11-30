@@ -11,6 +11,7 @@ import Transport from './pages/Transport'
 import Admin from './pages/Admin'
 import Approvals from './pages/Approvals'
 import MalloyaRoutes from './malloya/MalloyaRoutes'
+import Popups from './pages/Popups'
 
 function Protected({ children }) {
   const { user, loading, isAllowed } = useAuth()
@@ -33,6 +34,7 @@ export default function App() {
               <Route path="transport" element={<Transport />} />
               <Route path="approvals" element={<Approvals />} />
               <Route path="admin" element={<Admin />} />
+              <Route path="popups" element={<Popups />} />
               <Route path="malloya/*" element={<MalloyaRoutes />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

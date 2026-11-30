@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { LayoutDashboard, MapPinned, Landmark, Megaphone, Bus, ShieldCheck, ClipboardCheck, LogOut, Sparkles } from 'lucide-react'
+import { LayoutDashboard, MapPinned, Landmark, Megaphone, Bus, ShieldCheck, ClipboardCheck, LogOut, Sparkles, LayoutTemplate } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { cn } from '../lib/utils'
 
@@ -11,6 +11,7 @@ export const NAV = [
   { to: '/transport', label: 'Transport', icon: Bus },
   { to: '/approvals', label: 'Approvals', icon: ClipboardCheck },
   { to: '/admin', label: 'Admin', icon: ShieldCheck },
+  { to: '/popups', label: 'Popups', icon: LayoutTemplate, superOnly: true },
   { to: '/malloya', label: 'Sbuda Malloya', icon: Sparkles, superOnly: true },
 ]
 
