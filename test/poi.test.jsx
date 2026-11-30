@@ -69,8 +69,8 @@ describe('review and moderation', () => {
   it('records checks, then approves with the chosen photos and expiry', async () => {
     const service = svc(); const d = await open(service)
     await userEvent.click(within(d).getByLabelText(/Public text reviewed/)); await userEvent.click(within(d).getByLabelText(/Every photo reviewed/)); await userEvent.click(within(d).getByLabelText(/Safeguarding answers reviewed/))
-    await userEvent.click(within(d).getByRole('button', { name: 'Save checks' })); await waitFor(() => expect(service.review).toHaveBeenCalledWith({ id: 's_1', action: 'record_checks', checks: { contentReviewed: true, photosReviewed: true, safeguardingReviewed: true } }))
-    await userEvent.click(within(d).getByRole('button', { name: 'Approve and publish' })); await waitFor(() => expect(service.review).toHaveBeenCalledWith({ id: 's_1', action: 'approve', imageIndexes: [0], expiresInDays: 30, showPoliceReference: false }))
+    await userEvent.click(within(d).getByRole('button', { name: 'Save checks' })); await waitFor(() => expect(service.review).toHaveBeenCalledWith({ id: 's_1', action: 'record_checks', checks: { contentReviewed: true, photosReviewed: true, safeguardingReviewed: true }, expectedVersion: 1 }))
+    await userEvent.click(within(d).getByRole('button', { name: 'Approve and publish' })); await waitFor(() => expect(service.review).toHaveBeenCalledWith({ id: 's_1', action: 'approve', imageIndexes: [0], expiresInDays: 30, showPoliceReference: false, expectedVersion: 1 }))
   })
   it('edited public wording is sent as overrides only for changed fields', async () => {
     const service = svc(); const d = await open(service); await userEvent.click(within(d).getByText(/Edit public wording/)); const t = within(d).getByLabelText('What happened'); await userEvent.clear(t); await userEvent.type(t, 'Left home and did not return.')
@@ -93,8 +93,13 @@ describe('review and moderation', () => {
     c.mockReturnValue(true); await userEvent.click(within(d).getByRole('button', { name: 'Remove: unsafe' })); await waitFor(() => expect(service.review).toHaveBeenCalledWith({ id: 's_1', action: 'remove_unsafe' })); c.mockRestore()
   })
   it('a published report with a waiting owner edit offers approve/reject edit; the live notice is not edited here', async () => {
-    const service = svc({ get: vi.fn(async () => sub({ status: 'published', pendingRevision: { person: { fullName: 'Changed Name' }, disappearance: {}, imagePaths: [] } })) }); const d = await open(service)
-    expect(within(d).getByText(/Owner’s edit \(not live\)/)).toBeInTheDocument(); await userEvent.click(within(d).getByRole('button', { name: 'Approve edit' })); await waitFor(() => expect(service.review).toHaveBeenCalledWith({ id: 's_1', action: 'approve_revision' }))
+    const service = svc({ get: vi.fn(async () => sub({ status: 'published', pendingRevision: { revisionId: 'rev_abc12345', person: { fullName: 'Changed Name' }, disappearance: {}, imagePaths: [] } })) }); const d = await open(service)
+    expect(within(d).getByText(/Owner’s edit \(not live\)/)).toBeInTheDocument(); await userEvent.click(within(d).getByRole('button', { name: 'Approve edit' })); await waitFor(() => expect(service.review).toHaveBeenCalledWith({ id: 's_1', action: 'approve_revision', expectedVersion: 1, expectedRevisionId: 'rev_abc12345' }))
+    await userEvent.click(within(d).getByRole('button', { name: /Reject edit/ })); await waitFor(() => expect(service.review.mock.calls.at(-1)[0]).toMatchObject({ id: 's_1', action: 'reject_revision', expectedRevisionId: 'rev_abc12345' }))
+  })
+  it('a stale-review refusal tells the moderator the report changed and reloads it', async () => {
+    const service = svc({ review: vi.fn(async () => { throw new Error('stale-review') }) }); const d = await open(service); const loads = service.get.mock.calls.length
+    await userEvent.click(within(d).getByRole('button', { name: 'Approve and publish' })); expect(await within(d).findByText(/changed while you were reviewing it/)).toBeInTheDocument(); expect(service.get.mock.calls.length).toBeGreaterThan(loads)
   })
 })
 describe('wanted notices (read-only) and requests', () => {

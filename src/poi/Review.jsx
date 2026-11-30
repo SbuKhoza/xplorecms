@@ -26,7 +26,11 @@ export default function Review({ id, onClose, onChanged }) {
   const [checks, setChecks] = useState({}); const [notes, setNotes] = useState(''); const [message, setMessage] = useState(''); const [reason, setReason] = useState('')
   const [pick, setPick] = useState(null); const [days, setDays] = useState('30'); const [showRef, setShowRef] = useState(false); const [ov, setOv] = useState({}); const [busy, setBusy] = useState(null); const [err, setErr] = useState(null); const [done, setDone] = useState(null)
   useEffect(() => { if (s) { setPick(s.imagePaths.map((_, i) => i)); setOv(Object.fromEntries(OVERRIDABLE.map(([k]) => [k, (k === 'area' ? s.disappearance?.area : k === 'circumstances' ? s.disappearance?.circumstances : k === 'otherName' ? s.person?.otherName : s.physical?.[k]) || '']))) } }, [s?.id, s?.version]) // eslint-disable-line react-hooks/exhaustive-deps
-  const run = async (name, payload) => { setBusy(name); setErr(null); try { const r = await service.review({ id, ...payload }); setDone(name); onChanged?.(); await q.reload(); return r } catch (e) { setErr(e.message) } finally { setBusy(null) } }
+  // Moderation is bound to the exact version (and pending edit) on screen: the server refuses the call if the report changed since it was loaded.
+  const bound = (p) => (['record_checks', 'approve', 'approve_revision'].includes(p.action) ? { ...p, expectedVersion: s?.version || 1 } : p)
+  const withRev = (p) => (['record_checks', 'approve_revision', 'reject_revision'].includes(p.action) && s?.status === 'published' && s?.pendingRevision?.revisionId ? { ...p, expectedRevisionId: s.pendingRevision.revisionId } : p)
+  const STALE = /stale-review|checks-stale/
+  const run = async (name, payload) => { setBusy(name); setErr(null); try { const r = await service.review({ id, ...withRev(bound(payload)) }); setDone(name); onChanged?.(); await q.reload(); return r } catch (e) { if (STALE.test(e.message || '')) { setErr('This report changed while you were reviewing it. It has been reloaded: please review it again.'); try { await q.reload() } catch { /* shown on next load */ } } else setErr(e.message) } finally { setBusy(null) } }
   const st = s?.status
   const body = !s ? null : (
     <div className="space-y-6">
