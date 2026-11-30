@@ -12,3 +12,5 @@ export const onSnapshot = (q, ok) => { const rows = (cfg().collections || {})[co
 export const setDoc = async (ref) => log('setDoc ' + ref.__doc); export const addDoc = async () => { log('addDoc'); return { id: 'x' } }
 export const writeBatch = () => ({ set: () => {}, commit: async () => log('batch.commit') })
 export const runTransaction = async (_db, fn) => { const tx = { get: async () => ({ exists: () => false }), set: () => {} }; const r = await fn(tx); log('batch.commit'); return r }
+export const updateDoc = async (ref) => log('updateDoc ' + ref.__doc); export const deleteDoc = async (ref) => log('deleteDoc ' + ref.__doc)
+export const Timestamp = { fromDate: (d) => ({ __ts: true, toMillis: () => d.getTime(), toDate: () => d }), fromMillis: (ms) => ({ __ts: true, toMillis: () => ms, toDate: () => new Date(ms) }), now: () => ({ __ts: true, toMillis: () => Date.now() }) }
